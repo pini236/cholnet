@@ -57,8 +57,8 @@ h1.big{font-family:Karantina,sans-serif;font-weight:700;font-size:clamp(64px,22v
 .opts.shown .opt.mine:not(.right){opacity:.75;outline:3px dashed rgba(255,255,255,.8);outline-offset:-4px}
 .opt .cnt{position:absolute;top:7px;inset-inline-end:9px;font-size:12px;font-weight:900;background:rgba(0,0,0,.28);border-radius:99px;padding:2px 8px}
 .hint{text-align:center;color:var(--mut);font-size:15px;margin-top:14px;min-height:22px}
-.count3{font-family:Karantina,sans-serif;font-weight:700;font-size:44vw;line-height:1;color:var(--gold);text-shadow:0 8px 0 rgba(0,0,0,.35);animation:tick 1s infinite}
-@keyframes tick{0%{transform:scale(1.25);opacity:0}15%{transform:none;opacity:1}85%{opacity:1}100%{opacity:.2;transform:scale(.9)}}
+.count3{font-family:Karantina,sans-serif;font-weight:700;font-size:clamp(120px,40vw,220px);line-height:1;height:1em;color:var(--gold);text-shadow:0 8px 0 rgba(0,0,0,.35);animation:tick 1s infinite;will-change:transform,opacity}
+@keyframes tick{0%{transform:scale(.7);opacity:0}18%{transform:none;opacity:1}85%{opacity:1}100%{opacity:.2;transform:scale(.92)}}
 /* reveal */
 .verdict{text-align:center;padding:6px 0 2px}
 .verdict .em{font-size:54px;line-height:1;animation:pop .5s cubic-bezier(.3,1.8,.5,1) both}
@@ -91,3 +91,10 @@ h1.big{font-family:Karantina,sans-serif;font-weight:700;font-size:clamp(64px,22v
 .toast.on{display:block}
 a{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+.err{color:#ff8f8f;font-weight:700;font-size:15px;margin-top:10px;min-height:22px}
+.field.code{letter-spacing:.5em;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:26px;direction:ltr;padding-inline-start:.5em}
+.field+.field{margin-top:10px}
+.lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
+.codebig{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:clamp(54px,17vw,84px);line-height:1;letter-spacing:.14em;text-align:center;color:var(--gold);direction:ltr;padding-inline-start:.14em}
+.warn{background:rgba(255,107,94,.16);border:1.5px solid #ff6b5e;border-radius:16px;padding:14px;margin-top:14px;font-weight:700}

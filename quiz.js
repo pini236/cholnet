@@ -69,18 +69,18 @@ window.QUIZ = [
   "w": "צייטלע",
   "o": [
    "README",
-   "Ticket",
+   "Monday Ticket",
    "Commit Message",
    "Release Notes"
   ]
  },
  {
-  "w": "אלטעקאקער",
+  "w": "אלטעזאכן",
   "o": [
    "Senior Developer",
-   "Technical Debt",
-   "Legacy System",
-   "Founder"
+   "Open Source",
+   "Legacy Code",
+   "Refactoring"
   ]
  },
  {
@@ -94,21 +94,21 @@ window.QUIZ = [
   ]
  },
  {
-  "w": "לופט געשעפט",
+  "w": "שנורר",
   "o": [
-   "Cloud Computing",
-   "Pre-Seed Business Model",
-   "SaaS",
-   "Exit"
+   "Sales Team",
+   "Venture Capital Funds",
+   "Recruiter",
+   "Freemium User"
   ]
  },
  {
-  "w": "בובע מייסעס",
+  "w": "שמעטעס",
   "o": [
-   "Roadmap",
-   "Hallucinations",
-   "Storytelling / Marketing",
-   "Documentation"
+   "Spaghetti Code",
+   "Swag",
+   "Flexible Dress Code",
+   "Technical Debt"
   ]
  },
  {
@@ -150,12 +150,12 @@ window.QUIZ = [
   ]
  },
  {
-  "w": "שבעס גוי",
+  "w": "פיינשמעקער",
   "o": [
-   "Outsourcing",
-   "On-Call",
-   "AI Agent",
-   "HelpDesk / Tech Support"
+   "UX Designer",
+   "Code Reviewer",
+   "Product Manager",
+   "Wolt"
   ]
  },
  {

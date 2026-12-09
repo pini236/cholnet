@@ -21,7 +21,10 @@ function loadSecret() {
 }
 const SECRET = loadSecret();
 
-const G = (globalThis.__bbq = globalThis.__bbq || { snap: null, inbox: new Map() });
+/* Two rooms: the real game, and "test" for rehearsals that must not touch it. */
+const ROOMS = (globalThis.__bbq2 = globalThis.__bbq2 || {});
+const room = (r) => { r = r === 'test' ? 'test' : 'main'; return ROOMS[r] || (ROOMS[r] = { snap: null, inbox: new Map(), pin: null, seen: 0 }); };
+const LIVE_MS = 9000; // a host page that stopped syncing for this long counts as closed
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const isHost = (key) => {
@@ -39,15 +42,16 @@ module.exports = (req, res) => {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
   body = body && typeof body === 'object' ? body : {};
   const op = body.op || q.op || 'state';
+  const G = room(body.r || q.r), live = now - G.seen < LIVE_MS;
 
   if (op === 'state') {
     const s = G.snap;
-    if (s && String(s.e) === String(q.e) && String(s.v) === String(q.v)) return res.status(200).json({ now, same: true });
-    return res.status(200).json({ now, snap: s });
+    if (s && String(s.e) === String(q.e) && String(s.v) === String(q.v)) return res.status(200).json({ now, live, same: true });
+    return res.status(200).json({ now, live, snap: s });
   }
 
   if (op === 'dict') {
-    const open = now >= DICT_OPENS_AT || !!(G.snap && G.snap.dictOpen);
+    const M = room('main'), open = now >= DICT_OPENS_AT || !!(M.snap && M.snap.dictOpen);
     return res.status(200).json({ open, dict: open && SECRET ? SECRET.dict : null });
   }
 
@@ -59,6 +63,8 @@ module.exports = (req, res) => {
     if (body.kind === 'join') {
       const name = clean(body.name, 18);
       if (!name) return res.status(400).json({ error: 'name' });
+      if (!live || !G.pin) return res.status(200).json({ now, live: false, err: 'closed' });
+      if (String(body.pin) !== G.pin) return res.status(200).json({ now, live, err: 'pin' });
       key = 'j:' + pid; item = { k: key, pid, kind: 'join', name, t: now };
     } else if (body.kind === 'ans') {
       const qi = body.qi | 0, c = body.c | 0;
@@ -66,7 +72,7 @@ module.exports = (req, res) => {
       key = 'a:' + qi + ':' + pid; item = { k: key, pid, kind: 'ans', qi, c, t: now };
     } else return res.status(400).json({ error: 'kind' });
     if (!G.inbox.has(key) && G.inbox.size < 2000) G.inbox.set(key, item);
-    return res.status(200).json({ now, pid, snap: G.snap });
+    return res.status(200).json({ now, live, pid, snap: G.snap });
   }
 
   if (op === 'sync') {
@@ -74,10 +80,13 @@ module.exports = (req, res) => {
     const s = body.snap;
     if (s && typeof s === 'object' && JSON.stringify(s).length < 60000) {
       const cur = G.snap;
-      if (!cur || s.e > cur.e || (s.e === cur.e && s.v >= cur.v)) G.snap = s;
+      if (!cur || s.e > cur.e || (s.e === cur.e && s.v >= cur.v)) {
+        G.snap = s; G.seen = now;
+        if (typeof body.pin === 'string' && /^\d{4}$/.test(body.pin)) G.pin = body.pin;
+      }
     }
     if (Array.isArray(body.ack)) for (const k of body.ack) G.inbox.delete(String(k));
-    const out = { now: Date.now(), inbox: Array.from(G.inbox.values()) };
+    const out = { now: Date.now(), cur: G.snap ? G.snap.e : 0, inbox: Array.from(G.inbox.values()) };
     if (body.wantSecret) out.secret = SECRET ? { answers: SECRET.answers, notes: SECRET.notes } : null;
     return res.status(200).json(out);
   }

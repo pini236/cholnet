@@ -35,13 +35,15 @@
 <div id="modal"><div class="card"><p id="mtxt" style="font-weight:700;font-size:18px;line-height:1.4"></p><button class="btn" id="myes">כן</button><button class="btn ghost" id="mno">ביטול</button></div></div>
 <main id="app">
   <div class="top"><span class="h">דף המנחה</span><span class="pill"><i class="dot" id="dot"></i><span id="conn">מתחבר</span></span></div>
-  <div id="denied" class="card" hidden><p style="font-weight:700;font-size:18px">הקישור הזה צריך את מפתח המנחה.</p><p class="sub">פתחו את קישור המנחה המלא (זה שמסתיים ב־<span dir="ltr">#k=…</span>).</p></div>
+  <div id="denied" class="card" hidden><p style="font-weight:700;font-size:18px">הקישור הזה צריך את מפתח המנחה.</p><p class="sub">פתחו את קישור המנחה המלא (זה שמסתיים ב־<span dir="ltr">#k=…</span>), או הדביקו כאן את המפתח:</p><form id="kf"><input class="field" id="kin" dir="ltr" autocomplete="off" style="font-size:16px;margin-top:12px" placeholder="מפתח המנחה"><button class="btn" type="submit">כניסה</button></form></div>
+  <div id="other" class="warn" hidden>מסך מנחה אחר פעיל כרגע (מכשיר או לשונית אחרת), והשחקנים רואים אותו ולא את המסך הזה.<button class="btn" id="take" style="margin-top:10px">להעביר את המשחק למסך הזה</button></div>
   <div id="main" hidden>
     <div class="card" id="joinCard">
-      <h3>הצטרפות שחקנים</h3>
-      <div id="qr"></div>
-      <div class="url" id="jurl"></div>
-      <button class="btn ghost" id="copy">העתקת הקישור</button>
+      <h3>שלב 1 · כולם מצטרפים</h3>
+      <p class="sub" style="text-align:center;margin:0 0 6px">סורקים את ה־QR, או נכנסים ל־<b dir="ltr" id="jurl"></b> ומקלידים את הקוד:</p>
+      <div class="codebig" id="pinBig"></div>
+      <div id="qr" style="margin-top:12px"></div>
+      <button class="btn ghost" id="copy">העתקת קישור ההצטרפות</button>
     </div>
     <div class="card" id="stage"></div>
     <button class="btn" id="go"></button>
@@ -55,8 +57,8 @@
       </div>
       <button class="btn danger" id="reset">משחק חדש (מאפס שחקנים וניקוד)</button>
       <ol class="steps" style="margin-top:14px">
-        <li>השאירו את הדף הזה <b>פתוח</b> לאורך כל המשחק. הטלפון שלכם הוא ״מקור האמת״.</li>
-        <li>כולם סורקים את ה־QR וכותבים שם. כשכולם בפנים: <b>התחל</b>.</li>
+        <li>השאירו את הדף הזה <b>פתוח</b> לאורך כל המשחק. כשהוא סגור, החידון סגור ואף אחד לא יכול להצטרף.</li>
+        <li>כולם סורקים את ה־QR (או מקלידים את הקוד) וכותבים שם. השמות מופיעים כאן. כשכולם בפנים: <b>התחל משחק</b>. שום דבר לא מתחיל לבד.</li>
         <li>אחרי כל שאלה התשובה נחשפת לבד בתום 20 שניות (או כשכולם ענו). קוראים את ההסבר בקול, ואז <b>שאלה הבאה</b>.</li>
         <li>רוצים לשחק בעצמכם? פתחו את קישור השחקנים בלשונית נוספת.</li>
       </ol>
@@ -72,11 +74,14 @@
   var DUR = 20000, LEAD = 3200, GRACE = 1300;
   var m = /k=([\w-]+)/.exec(location.hash), KEY = m ? m[1] : N.ls.get('bbq_hostkey');
   if (m) { N.ls.set('bbq_hostkey', KEY); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  $('kf').addEventListener('submit', function (ev) { ev.preventDefault(); var v = $('kin').value.trim().replace(/^.*k=/, ''); if (v) { N.ls.set('bbq_hostkey', v); location.reload(); } });
   if (!KEY) { $('denied').hidden = false; return; }
 
-  var S = N.ls.get('bbq_host'), SEC = null, acks = [], dirty = true, authed = false, syncing = false;
-  function fresh(prevE) { return { e: Math.max(Date.now(), (prevE || 0) + 1), v: 0, phase: 'lobby', qi: -1, qStart: 0, qEnd: 0, players: {}, ans: {}, reveal: null, dictOpen: false, bots: {} }; }
+  var S = N.ls.get('bbq_host'), SEC = null, acks = [], dirty = true, authed = false, syncing = false, lastCur = 0;
+  function newPin() { return String(1000 + Math.floor(Math.random() * 9000)); }
+  function fresh(prevE, pin) { return { pin: pin || newPin(), e: Math.max(Date.now(), (prevE || 0) + 1), v: 0, phase: 'lobby', qi: -1, qStart: 0, qEnd: 0, players: {}, ans: {}, reveal: null, dictOpen: false, bots: {} }; }
   if (!S || !S.players) S = fresh();
+  if (!S.pin) S.pin = newPin();
   function save() { S.v++; dirty = true; N.ls.set('bbq_host', S); draw(); }
 
   function ranked() {
@@ -157,11 +162,12 @@
   function sync() {
     if (syncing) return; syncing = true;
     var sent = acks.slice();
-    N.post({ op: 'sync', key: KEY, snap: publicSnap(), ack: sent, wantSecret: !SEC }).then(function (r) {
+    N.post({ op: 'sync', key: KEY, pin: S.pin, snap: publicSnap(), ack: sent, wantSecret: !SEC }).then(function (r) {
       syncing = false;
       if (r._status === 403) { $('main').hidden = true; $('denied').hidden = false; N.ls.set('bbq_hostkey', null); return; }
       if (!authed) { authed = true; $('main').hidden = false; draw(); }
       if (r.secret) { SEC = r.secret; draw(); }
+      lastCur = r.cur || 0; $('other').hidden = !(lastCur > S.e);
       if (r.inbox && r.inbox.length) inbox(r.inbox);
     }).catch(function () { syncing = false; });
   }
@@ -171,11 +177,13 @@
   $('mno').onclick = function () { $('modal').classList.remove('on'); };
   $('go').onclick = function () { next(); sync(); };
   $('skip').onclick = function () { reveal(); sync(); };
-  $('reset').onclick = function () { ask('לפתוח משחק חדש? כל השחקנים והניקוד יימחקו (מי שכבר כתב שם יצטרף מחדש אוטומטית).', function () { var d = S.dictOpen && S.phase !== 'final'; S = fresh(S.e); S.dictOpen = d; save(); sync(); }); };
+  $('reset').onclick = function () { ask('לפתוח משחק חדש? כל השחקנים והניקוד יימחקו (מי שכבר כתב שם יצטרף מחדש אוטומטית).', function () { var d = S.dictOpen && S.phase !== 'final'; S = fresh(S.e, S.pin); S.dictOpen = d; save(); sync(); }); };
+  $('take').onclick = function () { S.e = Math.max(Date.now(), lastCur + 1); $('other').hidden = true; save(); sync(); };
   $('bots').onclick = function () { var names = ['בוט יענקי', 'בוט שרוליק', 'בוט מוישי', 'בוט חיימקה', 'בוט בערל', 'בוט פייגי']; for (var i = 0; i < 3; i++) { var id = 'bot' + Math.random().toString(36).slice(2, 9); S.players[id] = { name: uniq(names[Object.keys(S.bots).length % names.length]), s: 0, st: 0, j: N.now() }; S.bots[id] = {}; } save(); };
   $('dict').onclick = function () { S.dictOpen = !S.dictOpen; save(); sync(); };
-  var joinUrl = location.origin + '/game';
-  $('jurl').textContent = joinUrl.replace(/^https?:\/\//, '');
+  var joinUrl = location.origin + '/game?c=' + S.pin + (N.room ? '&room=' + N.room : '');
+  $('jurl').textContent = location.host + '/game' + (N.room ? '?room=' + N.room : '');
+  $('pinBig').textContent = S.pin;
   try { var qr = qrcode(0, 'M'); qr.addData(joinUrl); qr.make(); $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
   $('copy').onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(joinUrl) : Promise.reject()).then(function () { b.textContent = 'הועתק ✓'; }, function () { b.textContent = joinUrl; }); };
 
@@ -187,8 +195,8 @@
     $('joinCard').style.display = S.phase === 'lobby' ? '' : 'none';
     $('skip').hidden = S.phase !== 'q';
     if (S.phase === 'lobby') {
-      h = '<h3>מצב</h3><p style="font-weight:700;font-size:18px">ממתינים לשחקנים</p><p class="sub" style="margin-top:4px">' + QUIZ.length + ' שאלות · 20 שניות לשאלה · עד 1,000 נקודות לתשובה מהירה · השאלה האחרונה שווה כפול</p>';
-      go.textContent = SEC ? (ps.length ? 'התחל משחק ←' : 'התחל (אין עדיין שחקנים)') : 'טוען שאלות…'; go.disabled = !SEC; go.hidden = false;
+      h = '<h3>שלב 2 · מתחילים</h3><p style="font-weight:700;font-size:18px">' + (ps.length ? ps.length + ' שחקנים בפנים. כשכולם כאן, לוחצים התחל.' : 'ממתינים לשחקנים') + '</p><p class="sub" style="margin-top:4px">' + QUIZ.length + ' שאלות · 20 שניות לשאלה · עד 1,000 נקודות לתשובה מהירה · השאלה האחרונה שווה כפול</p>';
+      go.textContent = SEC ? (ps.length ? 'התחל משחק עם ' + ps.length + ' שחקנים ←' : 'מחכים לשחקן ראשון…') : 'טוען שאלות…'; go.disabled = !SEC || !ps.length; go.hidden = false;
     } else if (S.phase === 'final') {
       h = '<h3>מצב</h3><p style="font-weight:700;font-size:20px">המשחק הסתיים 🎉</p><p class="sub" style="margin-top:4px">' + (ps[0] ? 'המנצח/ת: ' + esc(ps[0].name) + ' עם ' + ps[0].s + ' נקודות. ' : '') + 'המילון המלא נפתח באתר.</p>';
       go.hidden = true;

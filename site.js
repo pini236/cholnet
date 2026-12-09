@@ -418,13 +418,13 @@
   $$('.flip').forEach(function (el, i) { el.classList.add('rv'); el.style.transitionDelay = (i % 2 * 0.08) + 's'; });
 
   /* ================= dictionary (locked until the quiz ends) ================= */
-  var TEASE = [['רבי (רעבע)', 'CEO'], ['קרפלעך', '10Bis'], ['בלבוסתע', 'Office Admin']];
+  var TEASE = [['רבי (רעבע)', 'CEO'], ['קרפלעך', '10Bis'], ['קומזיץ', 'Town Hall / All Hands']];
   var dList = $('#dictList'), dSearch = $('#dictSearch'), dLead = $('#dictLead'), dCta = $('#dictCta'), dict = null, dPoll = null;
   function row(p, i, lock) { return '<div class="de' + (lock ? ' lock' : '') + '" style="animation-delay:' + Math.min(i * 0.03, 0.6) + 's"><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }
   function renderLocked() {
     var h = TEASE.map(function (p, i) { return row(p, i); }).join('');
     for (var i = 0; i < 4; i++) h += row(['▒▒▒▒▒▒▒', '▒▒▒▒▒ ▒▒▒▒'], 3 + i, true);
-    dList.innerHTML = h + '<p class="lockmsg">🔒 עוד ' + 39 + ' מילים ייפתחו כשהחידון יסתיים</p>';
+    dList.innerHTML = h + '<p class="lockmsg">🔒 עוד ' + 27 + ' מילים ייפתחו כשהחידון יסתיים</p>';
   }
   function renderOpen(q) {
     q = (q || '').trim().toLowerCase();

@@ -26,12 +26,15 @@
   var view = $('view');
   var SHAPES = ['<path d="M12 3 22 21H2z"/>', '<path d="M12 2 22 12 12 22 2 12z"/>', '<circle cx="12" cy="12" r="10"/>', '<rect x="3" y="3" width="18" height="18" rx="2"/>'];
   var shape = function (i) { return '<svg viewBox="0 0 24 24" fill="#fff">' + SHAPES[i] + '</svg>'; };
-  var TITLES = ['רבי<span>CEO</span>', 'מוישה גרויס<span>CTO</span>', 'אויבר חוכם<span>Senior Developer</span>'];
+  var TITLES = ['רבי<span>CEO</span>', 'מוישה גרויס<span>CTO</span>', 'יקה<span>QA Engineer</span>'];
 
   var tok = N.ls.get('bbq_tok');
   if (!tok) { tok = ''; var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) tok += ('0' + a[i].toString(16)).slice(-2); N.ls.set('bbq_tok', tok); }
   var name = N.ls.get('bbq_name') || '', pid = N.ls.get('bbq_pid') || null;
   var snap = null, myAns = N.ls.get('bbq_ans') || null, viewKey = '', lastSend = 0;
+  /* live: is a host page open right now (null until the first reply). pin: the game code from the host's screen. */
+  var live = null, joinErr = '', pinUrl = (/[?&]c=(\d{4})\b/.exec(location.search) || [])[1] || '', pin = pinUrl || N.ls.get('bbq_pin') || '';
+  if (pinUrl) N.ls.set('bbq_pin', pinUrl);
 
   document.getElementById('sky').innerHTML = BBCity.render({ w: 520, h: 300, seed: 21, ground: 290, people: false, gap: [900, 901] });
 
@@ -44,17 +47,25 @@
     if (snap && s.e !== snap.e) { myAns = null; N.ls.set('bbq_ans', null); }
     snap = s;
   }
+  /* one "host is away" reply is not enough to close the game on screen: wait for three in a row */
+  var dead = 0;
+  function seen(r) { if (typeof r.live !== 'boolean') return; if (r.live) { live = true; dead = 0; } else if (live === null || ++dead >= 3) live = false; }
   function send(body) {
     lastSend = Date.now(); body.op = 'act'; body.tok = tok;
-    return N.post(body).then(function (r) { if (r.pid && r.pid !== pid) { pid = r.pid; N.ls.set('bbq_pid', pid); } accept(r.snap); render(); }).catch(function () {});
+    return N.post(body).then(function (r) {
+      seen(r);
+      if (r.err === 'pin') { joinErr = 'pin'; pin = ''; N.ls.set('bbq_pin', ''); viewKey = ''; }
+      if (r.pid && r.pid !== pid) { pid = r.pid; N.ls.set('bbq_pid', pid); }
+      accept(r.snap); render();
+    }).catch(function () {});
   }
   function poll() {
-    N.state(snap && snap.e, snap && snap.v).then(function (r) { if (!r.same) accept(r.snap); render(); }).catch(function () {});
+    N.state(snap && snap.e, snap && snap.v).then(function (r) { seen(r); if (!r.same) accept(r.snap); render(); }).catch(function () {});
   }
   function tick() {
     $('toast').classList.toggle('on', !N.alive() && Date.now() - t0 > 7000);
     if (Date.now() - lastSend > 1500) {
-      if (name && (!snap || !me())) send({ kind: 'join', name: name });
+      if (live && name && pin && (!snap || !me())) send({ kind: 'join', name: name, pin: pin });
       else if (myAns && snap && snap.phase === 'q' && snap.qi === myAns.qi && me() && !me().a) send({ kind: 'ans', qi: myAns.qi, c: myAns.c });
     }
     render();
@@ -65,13 +76,29 @@
   function joinScreen() {
     view.className = 'screen center';
     view.innerHTML = '<div><h1 class="big">חידון<br>יידיש־הייטק</h1><p class="sub">מילים ביידיש, ועוד כמה שאלות על בני ברק.<br>עונים מהר, צוברים נקודות, מנצחים בתואר ״רבי (CEO)״.</p>' +
-      '<form id="jf" autocomplete="off"><input class="field" id="nm" maxlength="18" placeholder="איך קוראים לך?" enterkeyhint="go" value="' + esc(name) + '"><button class="btn" type="submit">אני בפנים</button></form></div>';
+      '<form id="jf" autocomplete="off">' +
+      '<input class="field code" id="pn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="קוד" aria-label="קוד המשחק מהמסך של המנחה" value="' + esc(pin) + '">' +
+      '<input class="field" id="nm" maxlength="18" placeholder="איך קוראים לך?" enterkeyhint="go" value="' + esc(name) + '">' +
+      '<p class="err" id="jerr">' + (joinErr === 'pin' ? 'הקוד לא מתאים. הקוד מופיע על המסך של המנחה.' : '') + '</p>' +
+      '<button class="btn" type="submit" style="margin-top:6px">אני בפנים</button></form></div>';
     $('jf').addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var v = $('nm').value.replace(/\s+/g, ' ').trim().slice(0, 18);
-      if (!v) { $('nm').focus(); return; }
-      name = v; N.ls.set('bbq_name', name); viewKey = ''; send({ kind: 'join', name: name }); render();
+      var c = $('pn').value.replace(/\D/g, ''), v = $('nm').value.replace(/\s+/g, ' ').trim().slice(0, 18);
+      if (c.length !== 4) { $('jerr').textContent = 'צריך את קוד המשחק: 4 ספרות מהמסך של המנחה.'; $('pn').focus(); return; }
+      if (!v) { $('jerr').textContent = 'ואיך קוראים לך?'; $('nm').focus(); return; }
+      pin = c; N.ls.set('bbq_pin', pin); name = v; N.ls.set('bbq_name', name); joinErr = ''; viewKey = '';
+      send({ kind: 'join', name: name, pin: pin }); render();
     });
+  }
+  function closedScreen() {
+    view.className = 'screen center';
+    view.innerHTML = '<div><h1 class="big" style="font-size:clamp(52px,17vw,88px)">עוד לא<br>התחלנו</h1><p class="sub">החידון ייפתח בסיור, כשנשב לאכול.<br>כשהמנחה יפתח אותו, סורקים את הקוד מהמסך שלו ונכנסים.</p>' +
+      '<p class="hint" style="margin-top:26px"><a class="btn ghost" href="/" style="display:inline-block;width:auto;padding:11px 18px;font-size:15px;text-decoration:none">בינתיים, לאתר הסיור</a></p>' +
+      '<p class="hint"><a class="lnk" href="/host' + (N.room ? '?room=' + N.room : '') + '">אני המנחה</a></p></div>';
+  }
+  function pausedScreen() {
+    view.className = 'screen center';
+    view.innerHTML = '<div><h1 class="big" style="font-size:clamp(52px,17vw,88px)">רק רגע</h1><p class="sub">המסך של המנחה התנתק לרגע.<br>המשחק ימשיך מאותה נקודה כשהוא יחזור, והניקוד שמור.</p></div>';
   }
   function waitScreen(txt, sub) {
     view.className = 'screen center';
@@ -144,7 +171,7 @@
       h += '<div class="pod p' + (i + 1) + '">' + (p ? '<div class="nm">' + esc(p.name) + '</div><div class="tt">' + TITLES[i] + '</div>' : '<div class="nm">&nbsp;</div><div class="tt"></div>') + '<div class="blk">' + (i + 1) + (p ? '<small>' + p.s + '</small>' : '') + '</div></div>';
     }
     h += '</div>' + boardHtml(99);
-    if (ps.length > 3) h += '<p class="hint">ותואר ״ישבעבוחר (משרת סטודנט)״ הולך ל' + esc(ps[ps.length - 1].name) + ' 🫶</p>';
+    if (ps.length > 3) h += '<p class="hint">ותואר ״שייגעץ (Junior Developer)״ הולך ל' + esc(ps[ps.length - 1].name) + ' 🫶</p>';
     h += '<a class="btn" href="/#dict" style="text-align:center;text-decoration:none">המילון המלא נפתח ←</a>';
     view.className = 'screen'; view.innerHTML = h; confetti();
   }
@@ -152,9 +179,11 @@
   function render() {
     var m = me(), now = N.now(), key;
     $('who').hidden = !name; if (name) $('who').innerHTML = esc(name) + (m ? ' · <b>' + m.s + '</b>' : '');
-    if (!name) key = 'join';
-    else if (!snap) key = 'nohost';
-    else if (!m) key = 'joining';
+    if (live === null) key = 'boot';
+    else if (snap && m && snap.phase === 'final') key = 'final:' + snap.e;
+    else if (!live) key = snap && m && snap.phase !== 'lobby' ? 'paused' : 'closed';
+    else if (!name || !pin || joinErr) key = 'join:' + joinErr;
+    else if (!snap || !m) key = 'joining';
     else if (snap.phase === 'lobby') key = 'lobby:' + snap.players.length + ':' + snap.e;
     else if (snap.phase === 'q') key = now < snap.qStart ? 'count:' + snap.qi : 'q:' + snap.qi + ':' + snap.e;
     else if (snap.phase === 'reveal') key = 'rev:' + snap.qi + ':' + snap.e;
@@ -162,17 +191,19 @@
     if (key !== viewKey) {
       viewKey = key;
       var k = key.split(':')[0];
-      if (k === 'join') joinScreen();
-      else if (k === 'nohost') waitScreen('רק רגע', 'המשחק עוד לא נפתח. ברגע שהמנחה יפתח אותו, תיכנסו אוטומטית.');
+      if (k === 'boot') { view.className = 'screen center'; view.innerHTML = '<div><p class="sub">מתחבר…</p></div>'; }
+      else if (k === 'join') joinScreen();
+      else if (k === 'closed') closedScreen();
+      else if (k === 'paused') pausedScreen();
       else if (k === 'joining') waitScreen('נכנסים…', 'רושמים אותך למשחק');
-      else if (k === 'lobby') waitScreen('אתם בפנים!', 'מחכים שהמנחה יתחיל. בינתיים: ' + snap.players.length + ' שחקנים מחוברים.');
+      else if (k === 'lobby') waitScreen('אתם בפנים!', 'מחכים שהמנחה יתחיל את המשחק. בינתיים: ' + snap.players.length + ' שחקנים מחוברים.');
       else if (k === 'count') { view.className = 'screen center'; view.innerHTML = '<div><p class="sub">שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + (snap.x > 1 ? ' · ניקוד כפול!' : '') + '</p><div class="count3" id="c3">3</div></div>'; }
       else if (k === 'q') qScreen();
       else if (k === 'rev') revealScreen();
       else finalScreen();
     }
     /* live bits */
-    if (snap && snap.phase === 'q') {
+    if (snap && snap.phase === 'q' && live) {
       if (now < snap.qStart) { var c = $('c3'); if (c) { var n3 = Math.max(1, Math.ceil((snap.qStart - now) / 1000)); if (c.textContent !== String(n3)) c.textContent = n3; } }
       else {
         var left = Math.max(0, snap.qEnd - now), bar = $('bar');
