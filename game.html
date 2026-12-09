@@ -32,6 +32,7 @@
   if (!tok) { tok = ''; var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) tok += ('0' + a[i].toString(16)).slice(-2); N.ls.set('bbq_tok', tok); }
   var name = N.ls.get('bbq_name') || '', pid = N.ls.get('bbq_pid') || null;
   var snap = null, myAns = N.ls.get('bbq_ans') || null, viewKey = '', lastSend = 0;
+  var seen = {}, crowdSig = '', rev = { k: '', at: 0, tab: '' }; // lobby faces already shown; when the current answer appeared
   /* pin: the game code from the host's screen. got: did the server answer yet. */
   var got = false, odd = { n: 0 }, joinErr = '', typed = false, pinUrl = (/[?&]c=(\d{4})\b/.exec(location.search) || [])[1] || '', pin = pinUrl || N.ls.get('bbq_pin') || '';
   if (pinUrl) N.ls.set('bbq_pin', pinUrl);
@@ -78,7 +79,9 @@
       '<input class="field code" id="pn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="קוד" aria-label="קוד המשחק מהמסך של המנחה" value="' + esc(pin) + '">' +
       '<input class="field" id="nm" maxlength="18" placeholder="איך קוראים לך?" enterkeyhint="go" value="' + esc(name) + '">' +
       '<p class="err" id="jerr">' + (joinErr === 'pin' ? 'הקוד לא מתאים. הקוד מופיע על המסך של המנחה.' : '') + '</p>' +
-      '<button class="btn" type="submit" style="margin-top:6px">אני בפנים</button></form></div>';
+      '<button class="btn" type="submit" style="margin-top:6px">אני בפנים</button></form>' +
+      '<p class="sub sm" id="crowdT" hidden>כבר בפנים:</p><div class="crowd sm" id="crowd"></div></div>';
+    crowdSig = '';
     $('jf').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var c = $('pn').value.replace(/\D/g, ''), v = $('nm').value.replace(/\s+/g, ' ').trim().slice(0, 18);
@@ -97,11 +100,31 @@
   }
   function waitScreen(txt, sub) {
     view.className = 'screen center';
-    var chips = '';
-    if (snap) for (var i = 0; i < snap.players.length; i++) chips += '<span class="chip' + (snap.players[i].id === pid ? ' me' : '') + '">' + esc(snap.players[i].name) + '</span>';
-    view.innerHTML = '<div><h1 class="big" style="font-size:clamp(52px,17vw,88px)">' + txt + '</h1><p class="sub">' + sub + '</p><div class="chips" id="chips">' + chips + '</div>' +
-      '<p class="hint"><button class="btn ghost" id="ren" style="display:inline-block;width:auto;padding:9px 16px;font-size:14px">שינוי שם</button></p></div>';
+    view.innerHTML = '<div><h1 class="big" style="font-size:clamp(52px,17vw,88px)">' + txt + '</h1><p class="sub">' + sub + '</p></div>';
+  }
+  /* the lobby: everyone who is in, each with a character, until the host starts */
+  function lobbyScreen() {
+    view.className = 'screen lobby';
+    view.innerHTML = '<div class="mecard">' + N.avatar(pid, 'xl') + '<div><small>הדמות שלך</small><b>' + esc(me().name) + '</b></div>' +
+      '<button class="lnk" id="ren">שינוי שם</button></div>' +
+      '<h1 class="big" style="font-size:clamp(50px,16vw,84px);text-align:center;margin-top:18px">אתם בפנים!</h1>' +
+      '<p class="sub" style="text-align:center">מחכים שכולם יצטרפו ושהמנחה יתחיל.<br><b id="crowdN" style="color:var(--gold)"></b></p>' +
+      '<div class="crowd" id="crowd"></div><p class="hint wait"><i></i><i></i><i></i></p>';
     $('ren').onclick = function () { name = ''; N.ls.set('bbq_name', ''); viewKey = ''; render(); };
+    crowdSig = '';
+  }
+  function crowd() {
+    var box = $('crowd'); if (!box || !snap) return;
+    var ps = snap.players, sig = '', h = '', i;
+    for (i = 0; i < ps.length; i++) sig += ps[i].id + ps[i].name + '|';
+    if (sig === crowdSig) return; crowdSig = sig;
+    for (i = 0; i < ps.length; i++) {
+      h += '<div class="pl' + (ps[i].id === pid ? ' me' : '') + (seen[ps[i].id] ? '' : ' new') + '">' + N.avatar(ps[i].id) + '<span>' + esc(ps[i].name) + '</span></div>';
+      seen[ps[i].id] = 1;
+    }
+    box.innerHTML = h;
+    if ($('crowdN')) $('crowdN').textContent = ps.length === 1 ? 'בינתיים רק אתם כאן' : ps.length + ' כבר כאן';
+    if ($('crowdT')) $('crowdT').hidden = !ps.length;
   }
   function optsHtml(q, cls) {
     var h = '<div class="opts ' + (cls || '') + '" id="opts">';
@@ -130,25 +153,41 @@
     $('hint').textContent = m ? 'ננעל. מחכים לכולם…' : 'נגמר הזמן!';
   }
   function boardHtml(limit) {
-    var h = '<div class="lb">', ps = snap.players, shownMe = false;
+    var h = '<div class="lb" id="lb">', ps = snap.players;
     for (var i = 0; i < ps.length; i++) {
-      var p = ps[i], mine = p.id === pid;
+      var p = ps[i], mine = p.id === pid, d = p.pr ? p.pr - (i + 1) : 0;
       if (i >= limit && !mine) continue;
-      if (i >= limit && mine && i > limit) h += '<div class="hint" style="margin:0">⋯</div>';
-      h += '<div class="row' + (mine ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(p.name) + (p.st >= 3 ? ' <span class="fire">🔥' + p.st + '</span>' : '') + '</span>' +
+      h += '<div class="row' + (mine ? ' me' : '') + (i >= limit ? ' far' : '') + '" data-pr="' + (p.pr || i + 1) + '" data-s="' + p.s + '" data-lp="' + (p.lp || 0) + '"><span class="rk">' + (i + 1) + '</span>' + N.avatar(p.id) +
+        '<span class="nm">' + esc(p.name) + (p.st >= 3 ? ' <span class="fire">🔥' + p.st + '</span>' : '') + '</span>' +
+        (d > 0 ? '<span class="mv u">▲' + d + '</span>' : d < 0 ? '<span class="mv d">▼' + (-d) + '</span>' : '') +
         (p.lp ? '<span class="up">+' + p.lp + '</span>' : '') + '<span class="sc">' + p.s + '</span></div>';
-      if (mine) shownMe = true;
     }
     return h + '</div>';
   }
+  /* Kahoot-style: rows start where they stood before the question, then slide to the new order while the points count up */
+  function animateBoard() {
+    var lb = $('lb'); if (!lb || lb.children.length < 1) return;
+    var rows = [].slice.call(lb.children), old = rows.slice().sort(function (a, b) { return a.dataset.pr - b.dataset.pr; });
+    var step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : 0;
+    rows.forEach(function (r, i) {
+      var sc = r.querySelector('.sc'), s = +r.dataset.s, lp = +r.dataset.lp;
+      r.style.transform = 'translateY(' + (old.indexOf(r) - i) * step + 'px)'; sc.textContent = s - lp;
+      r.classList.add('pre');
+      setTimeout(function () {
+        r.classList.remove('pre'); r.style.transition = 'transform .7s cubic-bezier(.3,1.2,.4,1)'; r.style.transform = '';
+        var t0 = Date.now(); (function up() { var f = Math.min(1, (Date.now() - t0) / 800); sc.textContent = Math.round(s - lp + lp * f); if (f < 1 && sc.isConnected) requestAnimationFrame(up); })();
+      }, 900);
+    });
+  }
   function revealScreen() {
-    var q = QUIZ[snap.qi], r = snap.reveal, m = me(), cls = 'skip', em = '⏰', ttl = 'לא ענית', pts = '';
-    if (m && m.lch != null) { if (m.lc) { cls = 'ok'; em = '🎉'; ttl = 'נכון!'; pts = '+' + m.lp + ' נקודות' + (m.st >= 3 ? ' · רצף 🔥' + m.st : ''); } else { cls = 'no'; em = '🙈'; ttl = 'אוי א־ברוך'; pts = 'לא הפעם'; } }
+    var q = QUIZ[snap.qi], r = snap.reveal, m = me(), cls = 'skip', em = '⏰', ttl = 'נגמר הזמן', pts = 'לא הספקת לענות';
+    if (m && m.lch != null) { if (m.lc) { cls = 'ok'; em = '🎉'; ttl = 'נכון!'; pts = '+' + m.lp + ' נקודות' + (m.st >= 3 ? ' · 🔥 ' + m.st + ' ברצף' : ''); } else { cls = 'no'; em = '🙈'; ttl = 'לא נכון'; pts = 'לא נורא, מתקנים בשאלה הבאה'; } }
     view.className = 'screen';
     var h = '<div class="qmeta"><span>שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + '</span><span>' + (m ? 'מקום ' + rankOf(pid) + ' מתוך ' + snap.players.length : '') + '</span></div>' +
       '<div class="verdict ' + cls + '"><div class="em">' + em + '</div><h2>' + ttl + '</h2><div class="pts">' + pts + '</div></div>' +
       '<div class="word" style="padding:6px 0 10px;margin:0"><b style="font-size:clamp(40px,12vw,64px)">' + esc(q.w) + '</b></div>' + optsHtml(q, 'shown') +
-      '<div class="note"><b>מה זה בעצם?</b>' + esc(r.note || '') + '</div>' + boardHtml(5) + '<p class="hint">' + (snap.qi + 1 < snap.n ? 'השאלה הבאה בדרך…' : 'רגע, רגע… הפודיום בדרך') + '</p>';
+      '<div class="note"><b>מה זה בעצם?</b>' + esc(r.note || '') + '</div>' +
+      '<button class="btn ghost" id="tog" style="margin-top:auto">לטבלת הניקוד ←</button>';
     view.innerHTML = h;
     var o = $('opts');
     for (var i = 0; i < 4; i++) {
@@ -156,14 +195,32 @@
       if (m && m.lch === i) o.children[i].classList.add('mine');
       o.children[i].insertAdjacentHTML('beforeend', '<span class="cnt">' + (r.counts[i] || 0) + '</span>');
     }
-    if (cls === 'ok' && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
+    $('tog').onclick = function () { rev.tab = 'b'; render(); };
+    if (cls === 'ok' && !rev.buzz && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
+    rev.buzz = 1;
+  }
+  /* between questions: the scoreboard, who is on fire, who climbed */
+  function boardScreen() {
+    var q = QUIZ[snap.qi], r = snap.reveal, m = me(), ps = snap.players, rk = rankOf(pid), hl = N.highlights(snap), h, i, gap = '';
+    if (m && rk > 1) gap = ps[rk - 2].s === m.s ? 'בתיקו עם ' + esc(ps[rk - 2].name) + '. השאלה הבאה מכריעה' : 'חסרות ' + (ps[rk - 2].s - m.s) + ' נק׳ כדי להשיג את ' + esc(ps[rk - 2].name);
+    else if (m && ps.length > 1) gap = 'במקום הראשון! ' + (m.s - ps[1].s) + ' נק׳ לפני ' + esc(ps[1].name);
+    view.className = 'screen';
+    h = '<div class="qmeta"><span>אחרי שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + '</span><span>' + (m ? (m.lch == null ? '⏰ לא ענית' : m.lc ? '✓ <span dir="ltr">+' + m.lp + '</span>' : '✗ לא נכון') : '') + '</span></div>' +
+      '<h2 class="bt">טבלת הניקוד</h2><div class="hl">';
+    for (i = 0; i < hl.length; i++) h += '<span style="animation-delay:' + (1.5 + i * .25) + 's">' + hl[i] + '</span>';
+    h += '</div>' + boardHtml(5) + '<p class="gap">' + gap + '</p>' +
+      '<div class="recap"><small>' + esc(q.w) + '</small><b dir="auto">' + esc(q.o[r.c]) + '</b></div>' +
+      '<button class="btn ghost" id="tog" style="margin-top:auto">→ חזרה לתשובה ולהסבר</button>';
+    view.innerHTML = h;
+    $('tog').onclick = function () { rev.tab = 'a'; render(); };
+    if (!rev.moved) { rev.moved = 1; animateBoard(); }
   }
   function finalScreen() {
     var ps = snap.players, m = me(), order = [1, 0, 2], h = '<div style="text-align:center"><h1 class="big" style="font-size:clamp(54px,18vw,92px)">מזל טוב!</h1><p class="sub">' +
       (m ? 'סיימת במקום ' + rankOf(pid) + ' עם ' + m.s + ' נקודות' : 'המשחק הסתיים') + '</p></div><div class="podium">';
     for (var k = 0; k < 3; k++) {
       var i = order[k], p = ps[i];
-      h += '<div class="pod p' + (i + 1) + '">' + (p ? '<div class="nm">' + esc(p.name) + '</div><div class="tt">' + TITLES[i] + '</div>' : '<div class="nm">&nbsp;</div><div class="tt"></div>') + '<div class="blk">' + (i + 1) + (p ? '<small>' + p.s + '</small>' : '') + '</div></div>';
+      h += '<div class="pod p' + (i + 1) + '">' + (p ? N.avatar(p.id, 'lg') + '<div class="nm">' + esc(p.name) + '</div><div class="tt">' + TITLES[i] + '</div>' : '<div class="nm">&nbsp;</div><div class="tt"></div>') + '<div class="blk">' + (i + 1) + (p ? '<small>' + p.s + '</small>' : '') + '</div></div>';
     }
     h += '</div>' + boardHtml(99);
     if (ps.length > 3) h += '<p class="hint">ותואר ״שייגעץ (Junior Developer)״ הולך ל' + esc(ps[ps.length - 1].name) + ' 🫶</p>';
@@ -179,9 +236,14 @@
     else if (snap.phase === 'final') key = m ? 'final:' + snap.e : 'over';
     else if (!name || !pin || joinErr) key = 'join:' + joinErr;
     else if (!m) key = 'joining';
-    else if (snap.phase === 'lobby') key = 'lobby:' + snap.players.length + ':' + snap.e;
+    else if (snap.phase === 'lobby') key = 'lobby:' + snap.e + ':' + m.name;
     else if (snap.phase === 'q') key = now < snap.qStart ? 'count:' + snap.qi : 'q:' + snap.qi + ':' + snap.e;
-    else if (snap.phase === 'reveal') key = 'rev:' + snap.qi + ':' + snap.e;
+    else if (snap.phase === 'reveal') {
+      var rk = snap.qi + ':' + snap.e;
+      if (rev.k !== rk) rev = { k: rk, at: Date.now(), tab: '' };
+      /* first the answer, a few seconds later the scoreboard; the button switches by hand */
+      key = (rev.tab || (Date.now() - rev.at > 6000 ? 'b' : 'a')) === 'b' ? 'brd:' + rk : 'rev:' + rk;
+    }
     else key = 'final:' + snap.e;
     if (key !== viewKey) {
       viewKey = key;
@@ -191,13 +253,15 @@
       else if (k === 'closed') closedScreen(false);
       else if (k === 'over') closedScreen(true);
       else if (k === 'joining') waitScreen('נכנסים…', 'רושמים אותך למשחק');
-      else if (k === 'lobby') waitScreen('אתם בפנים!', 'מחכים שהמנחה יתחיל את המשחק. בינתיים: ' + snap.players.length + ' שחקנים מחוברים.');
+      else if (k === 'lobby') lobbyScreen();
       else if (k === 'count') { view.className = 'screen center'; view.innerHTML = '<div><p class="sub">שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + (snap.x > 1 ? ' · ניקוד כפול!' : '') + '</p><div class="count3" id="c3">3</div></div>'; }
       else if (k === 'q') qScreen();
       else if (k === 'rev') revealScreen();
+      else if (k === 'brd') boardScreen();
       else finalScreen();
     }
     /* live bits */
+    crowd();
     if (snap && snap.phase === 'q' && m) {
       if (now < snap.qStart) { var c = $('c3'); if (c) { var n3 = Math.max(1, Math.ceil((snap.qStart - now) / 1000)); if (c.textContent !== String(n3)) c.textContent = n3; } }
       else {

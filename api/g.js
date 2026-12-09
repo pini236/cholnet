@@ -79,23 +79,28 @@ function advance(st, now) {
 function view(st, now) {
   const ph = phaseOf(st), qi = qiOf(st), rev = st.step === 0 ? 0 : Math.min(NQ, Math.floor(st.step / 2));
   const ps = Object.keys(st.players).map((id) => {
-    const p = st.players[id]; let s = 0, streak = 0, lp = 0, lc = false, lch = null;
+    const p = st.players[id]; let s = 0, s0 = 0, streak = 0, lp = 0, lc = false, lch = null;
     for (let k = 0; k < rev; k++) {
       const a = (st.ans[k] || {})[id], ok = !!a && a[0] === SECRET.answers[k];
       const pts = ok ? Math.round((1000 - 500 * Math.min(DUR, Math.max(0, a[1])) / DUR) * XS[k]) : 0;
       s += pts; streak = ok ? streak + 1 : 0;
-      if (k === rev - 1) { lp = pts; lc = ok; lch = a ? a[0] : null; }
+      if (k === rev - 1) { lp = pts; lc = ok; lch = a ? a[0] : null; s0 = s - pts; }
     }
-    const o = { id, name: p.n, s, st: streak, a: ph === 'q' ? answered(st, id, qi, now) : false, j: p.j };
+    const o = { id, name: p.n, s, s0, st: streak, a: ph === 'q' ? answered(st, id, qi, now) : false, j: p.j };
     if (ph === 'reveal' || ph === 'final') { o.lp = lp; o.lc = lc; o.lch = lch; }
     return o;
   }).sort((a, b) => b.s - a.s || a.j - b.j);
-  ps.forEach((p) => { delete p.j; });
+  /* pr: the place before the last question, so the screens can show who climbed */
+  if ((ph === 'reveal' || ph === 'final') && rev >= 2) ps.slice().sort((a, b) => b.s0 - a.s0 || a.j - b.j).forEach((p, i) => { p.pr = i + 1; });
+  ps.forEach((p) => { delete p.j; delete p.s0; });
   let rv = null;
   if (ph === 'reveal') {
-    const counts = [0, 0, 0, 0], cur = st.ans[qi] || {};
-    for (const id of Object.keys(cur)) if (st.players[id]) counts[cur[id][0]]++;
-    rv = { c: SECRET.answers[qi], counts, note: SECRET.notes[qi] };
+    const counts = [0, 0, 0, 0], cur = st.ans[qi] || {}; let fast = null;
+    for (const id of Object.keys(cur)) if (st.players[id]) {
+      counts[cur[id][0]]++;
+      if (cur[id][0] === SECRET.answers[qi] && (!fast || cur[id][1] < cur[fast][1])) fast = id;
+    }
+    rv = { c: SECRET.answers[qi], counts, note: SECRET.notes[qi], fast: ps.length > 1 ? fast : null };
   }
   return { e: st.e, v: st.m, h: hashOf(st), step: st.step, phase: ph, qi, n: NQ, qStart: st.qStart, qEnd: st.qStart + DUR, dur: DUR, x: XS[qi] || 1, dictOpen: !!st.dict[0], players: ps, reveal: rv };
 }
