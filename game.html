@@ -64,7 +64,7 @@
   /* ---------- screens ---------- */
   function joinScreen() {
     view.className = 'screen center';
-    view.innerHTML = '<div><h1 class="big">חידון<br>יידיש־הייטק</h1><p class="sub">מה הפירוש ההייטקי של המילה?<br>עונים מהר, צוברים נקודות, מנצחים בתואר ״רבי (CEO)״.</p>' +
+    view.innerHTML = '<div><h1 class="big">חידון<br>יידיש־הייטק</h1><p class="sub">מילים ביידיש, ועוד כמה שאלות על בני ברק.<br>עונים מהר, צוברים נקודות, מנצחים בתואר ״רבי (CEO)״.</p>' +
       '<form id="jf" autocomplete="off"><input class="field" id="nm" maxlength="18" placeholder="איך קוראים לך?" enterkeyhint="go" value="' + esc(name) + '"><button class="btn" type="submit">אני בפנים</button></form></div>';
     $('jf').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -90,7 +90,7 @@
     var q = QUIZ[snap.qi];
     view.className = 'screen';
     view.innerHTML = '<div class="qmeta"><span>שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + '</span><span id="ansn"></span></div><div class="bar" id="bar"><i></i></div>' +
-      '<div class="word"><small>מה הפירוש ההייטקי של</small><b>' + esc(q.w) + '</b>' + (snap.x > 1 ? '<span class="x2">שאלת בונוס · ניקוד כפול</span>' : '') + '</div>' +
+      '<div class="word"><small>' + esc(q.q || 'מה הפירוש ההייטקי של') + '</small><b' + (q.w.length > 16 ? ' class="lg"' : '') + '>' + esc(q.w) + (q.q ? '?' : '') + '</b>' + (snap.x > 1 ? '<span class="x2">שאלת בונוס · ניקוד כפול</span>' : '') + '</div>' +
       optsHtml(q) + '<p class="hint" id="hint"></p>';
     $('opts').addEventListener('click', function (ev) {
       var b = ev.target.closest('.opt'); if (!b || myAnsNow()) return;

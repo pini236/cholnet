@@ -27,7 +27,7 @@
     <div class="cd" id="cd" aria-live="polite"></div>
     <div class="cta"><a class="btn" href="#route">למסלול ↓</a><a class="btn alt" href="/game">לחידון 🎮</a></div>
   </div>
-  <p class="tap-hint" id="tapHint">נסו לגעת בחלונות ☝︎</p>
+  <p class="tap-hint" id="tapHint">געו בחלון כדי להציץ פנימה ☝︎</p>
 </header>
 
 <nav class="dock" aria-label="ניווט">
@@ -46,15 +46,14 @@
       <div class="badge">🐟</div>
       <div class="card">
         <time>18:30</time><h3>מעדני זהבה</h3>
-        <p>מתחילים באוכל של הקידוש, בלי הדרשה שלפניו: הרינג בכל גרסה אפשרית, קיגל, וטשולנט במשקל. (או ״המעושן״, לפי התור.)</p>
-        <span class="tag">Smoke test לפני ה־deploy</span>
+        <p>מתחילים עם האוכל של הקידוש של שבת בבוקר: הרינג, בכל גרסה אפשרית.</p>
         <a class="nav" href="https://www.google.com/maps/search/?api=1&query=מעדני+זהבה+ירושלים+20+בני+ברק" target="_blank" rel="noopener">ניווט ↗</a>
       </div>
     </article>
 
     <article class="stop drive" data-t="19:00">
       <div class="badge">🚐</div>
-      <div class="card slim"><time>19:00</time><p>נוסעים לקריית ויז׳ניץ. בדרך: רחוב הרב קוק והצצה ראשונה למרפסות.</p></div>
+      <div class="card slim"><time>19:00</time><p>נוסעים לקריית ויז׳ניץ, בדרך לבציעת חלה חמה.</p></div>
     </article>
 
     <article class="stop" data-t="19:15">
@@ -62,8 +61,16 @@
       <div class="card">
         <time>19:15</time><h3>מאפיית ויז׳ניץ</h3>
         <p>חלות חמות ישר מהתנור והתור הכי ארוך בעיר. המאפייה נוסדה במאקו שבהונגריה ועברה לשיכון ויז׳ניץ בשנות החמישים. בליל שישי התנורים לא נחים.</p>
-        <span class="tag">Continuous Delivery, פשוטו כמשמעו</span>
         <a class="nav" href="https://www.google.com/maps/search/?api=1&query=מאפיית+ויזניץ+שמשון+הגיבור+בני+ברק" target="_blank" rel="noopener">ניווט ↗</a>
+      </div>
+    </article>
+
+    <article class="stop" data-t="19:20">
+      <div class="badge">💒</div>
+      <div class="card">
+        <time>ממש ליד</time><h3>ארמונות חן, ״המחתינה״</h3>
+        <p>עוברים על פניו בדרך. בניין אחד, כמה אולמות חתונה זה מעל זה. חתונות בפס ייצור, ומכאן הכינוי.</p>
+        <span class="tag">Horizontal scaling של שמחות</span>
       </div>
     </article>
 
@@ -72,7 +79,7 @@
       <div class="card">
         <time>19:25</time><h3>מוטי׳ס · קיגל אוברנייט</h3>
         <p>באים בשביל דבר אחד: קיגל תפוחי אדמה שנאפה לאט כל הלילה, עד שהוא חום, רך ומסוכן.</p>
-        <span class="tag">Long-running job שמסתיים בדיוק בזמן</span>
+        <p class="fine">* הכתוב בלשון קיגל מטעמי נוחות בלבד, ופונה לקוגל ולקיגל כאחד.</p>
         <a class="nav" href="https://www.google.com/maps/search/?api=1&query=מוטיס+שמשון+הגיבור+8+בני+ברק" target="_blank" rel="noopener">ניווט ↗</a>
       </div>
     </article>
@@ -82,12 +89,11 @@
       <div class="card">
         <time>20:00</time><h3>סיבוב בעיר</h3>
         <ul class="mini">
-          <li><b>נדבורנא.</b> בית המדרש עם גג קליפות הבטון. האדריכלים מדברים על כנפיים, אנחנו על <em>בית האופרה של סידני</em>.</li>
+          <li><b>נדבורנה.</b> בית המדרש של חסידות נדבורנה, עם הגג שאי אפשר לפספס. הכוונה הייתה לכנפיים של מלאכים, אבל גם <em>חיקוי של בית האופרה של סידני</em> תופס.</li>
           <li><b>המרפסות.</b> הארכיטקטורה הכי open-source בארץ. <a href="#balc">נסו בעצמכם ↓</a></li>
-          <li><b>רחוב עזרא, יפה נוף־פלדהיים.</b> חנות ספרים שכולה ספרי קודש. ה־Stack Overflow המקורי: כל שאלה כבר נשאלה, ויש עליה שלוש תשובות חולקות.</li>
-          <li><b>שטיבלך בית הלל.</b> מניין כמעט בכל שעה. מחכים שהחדר יתמלא, ומתחילים.</li>
-          <li><b>חנות האינטרנט.</b> הפאנץ׳ של הערב. <a href="#sandbox">ה־Sandbox ↓</a></li>
-          <li><b>לוח פשקווילים.</b> עוצרים ומקריאים מודעה טובה. <a href="#pashk">הטוויטר האופלייני ↓</a></li>
+          <li><b>רחוב עזרא, יפה נוף־פלדהיים.</b> חנות ספרים. מבט אחד על המדפים מסביר על מה התרבות החרדית עומדת.</li>
+          <li><b>חנות אינטרנט.</b> עמדות גלישה מסוננות, בתשלום לפי זמן. באים לשלוח מייל, לסדר עניינים בבנק או לעבוד, והולכים הביתה. <a href="#sandbox">איך זה עובד ↓</a></li>
+          <li><b>לוחות המודעות.</b> משוטטים ברחוב וקוראים את הקירות. זו הגלילה בפיד של הרחוב החרדי. <a href="#pashk">לפיד ↓</a></li>
         </ul>
       </div>
     </article>
@@ -96,17 +102,7 @@
       <div class="badge">🍲</div>
       <div class="card">
         <time>20:30</time><h3>יושבים לאכול, ומשחקים</h3>
-        <p>טשולנט כמו שצריך: מוטי׳ס, ״ליל שישי בגג״, גולדיס או הגורן. ייסגר בשטח, לפי התור והרעב. כשהצלחות מגיעות, פותחים את <a href="/game">חידון היידיש־הייטק</a>.</p>
-        <span class="tag">Retro, אבל עם קישקע</span>
-      </div>
-    </article>
-
-    <article class="stop" data-t="21:00">
-      <div class="badge">💒</div>
-      <div class="card">
-        <time>בדרך החוצה</time><h3>ארמונות חן, ״המחתינה״</h3>
-        <p>בניין אחד, כמה אולמות חתונה זה מעל זה. חתונות בפס ייצור, ומכאן הכינוי.</p>
-        <span class="tag">Horizontal scaling של שמחות</span>
+        <p>ב״ליל שישי בגג״ או בגולדיס. פיני מזמין לשולחן מנות נבחרות: מאתגרות יותר ופחות, רועדות יותר ופחות, אפורות יותר ופחות. כשהצלחות מגיעות, פותחים את <a href="/game">החידון</a>.</p>
       </div>
     </article>
   </div>
@@ -154,9 +150,9 @@
 
 <!-- ============ SANDBOX ============ -->
 <section id="sandbox" class="sec dark">
-  <p class="kicker">04 · הפאנץ׳ של הערב</p>
+  <p class="kicker">04 · אינטרנט כשר</p>
   <h2>עיר שבה האינטרנט יושב <em>בתוך Sandbox</em></h2>
-  <p class="lead">אנחנו בנינו Sandbox כדי שהסוכן יריץ קוד בלי שנפחד. כאן בנו אחד לבני אדם: אינטרנט מסונן, בעמדה ציבורית, בתשלום לפי דקה. כלי עבודה, לא פיד בכיס.</p>
+  <p class="lead">להרבה תושבים אין אינטרנט בבית או בטלפון. כשצריך, נכנסים לחנות, יושבים מול עמדה מסוננת ומשלמים לפי זמן. נפתחים רק אתרים שאושרו מראש. נסו בעצמכם:</p>
 
   <div class="kiosk" id="kiosk">
     <div class="k-bar"><span class="k-dots"><i></i><i></i><i></i></span><span class="k-title">עמדה 4 · אינטרנט מסונן</span><span class="k-meter" id="kMeter" dir="ltr">₪0.00</span></div>
@@ -168,24 +164,13 @@
       </div>
     </div>
   </div>
-
-  <div class="vs">
-    <div class="vs-h"><span></span><b>ה־Sandbox שלנו</b><b>ה־Sandbox של בני ברק</b></div>
-    <div><span>מי בפנים</span><p>הסוכן</p><p>הגולש</p></div>
-    <div><span>מה מותר</span><p>allowlist של כלים</p><p>רשימה לבנה של אתרים</p></div>
-    <div><span>מי מאשר</span><p>policy, ולפעמים human-in-the-loop</p><p>ועדת רבנים ובודקים אנושיים, גם לתמונות</p></div>
-    <div><span>HTTPS</span><p>egress proxy</p><p>הסינון פותח את התעבורה אצל הספק. MITM כפיצ׳ר, בהסכמה</p></div>
-    <div><span>חיוב</span><p>לפי tokens</p><p>לפי דקות</p></div>
-    <div><span>המטרה</span><p>שהסוכן לא יזיק לעולם</p><p>שהעולם לא יזיק לגולש</p></div>
-  </div>
-  <p class="fact"><b>לשיחה בשטח:</b> ״נטפרי״ ו״נתיב״ הם שירותי הסינון הנפוצים. הראשון קם כמיזם של מתכנתים מתנדבים. שאלה לצוות: מה אנחנו יכולים ללמוד ממי שבנה guardrails לקהילה שלמה, עשור לפני שזה נהיה טרנד?</p>
 </section>
 
 <!-- ============ PASHKEVILIM ============ -->
 <section id="pashk" class="sec wallsec">
-  <p class="kicker">05 · הטוויטר האופלייני</p>
+  <p class="kicker">05 · הפיד של הרחוב</p>
   <h2>קיר <em>הפשקווילים</em></h2>
-  <p class="lead">בלי אלגוריתם, בלי לייקים. מי שיש לו מה להגיד מדפיס ומדביק. הנה מה שהיה נתלה אצלנו בקומה.</p>
+  <p class="lead">ללכת ברחוב ולקרוא את הקירות זה לגלול בפיד של המגזר החרדי: בלי אלגוריתם ובלי לייקים. מי שיש לו מה להגיד מדפיס ומדביק. וכך זה היה נראה אצלנו בקומה.</p>
   <div class="wall" id="wall">
     <img class="realp" src="poster.jpg" alt="פשקוויל על קיר אבן: סיור ליל שישי בבני ברק, יום חמישי 10.12, 18:30" loading="lazy" width="1000" height="1250">
     <div class="pk-stack" id="pkStack" aria-live="polite"></div>

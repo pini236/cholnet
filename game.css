@@ -41,6 +41,7 @@ h1.big{font-family:Karantina,sans-serif;font-weight:700;font-size:clamp(64px,22v
 .bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ffd98a,#f0a54a);transform-origin:right center;transition:transform .1s linear}
 .bar.hot i{background:linear-gradient(90deg,#ff9a8a,#ff5e5e)}
 .word{margin:auto 0;padding:20px 0 16px;text-align:center}
+.word b.lg{font-size:clamp(44px,13.5vw,84px)}
 .word small{display:block;color:var(--mut);font-size:15px;margin-bottom:6px}
 .word b{display:block;font-family:Karantina,sans-serif;font-weight:700;font-size:clamp(58px,19vw,104px);line-height:.92;color:var(--cream);text-shadow:0 5px 0 rgba(0,0,0,.35);text-wrap:balance}
 .x2{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:99px;background:var(--gold);color:#231a05;font-weight:900;font-size:14px;animation:pop .5s both}

@@ -23,6 +23,15 @@ code{font-family:'JetBrains Mono',monospace;font-size:.86em;background:rgba(246,
 .bbcity .cloth{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
 .bbcity [data-w]{cursor:pointer;transition:fill .25s}
+.bbcity .opera,.bbcity .ppl,.bbcity .moon,.bbcity .chan{cursor:pointer}
+.bbcity .wem{pointer-events:none;transform-box:fill-box;transform-origin:50% 50%;animation:wem .45s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes wem{from{transform:scale(0)}to{transform:none}}
+.peek{position:absolute;z-index:4;max-width:min(270px,calc(100vw - 16px));padding:10px 14px;border-radius:16px;background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 14px 30px -8px rgba(0,0,0,.75);display:flex;align-items:center;gap:10px;flex-wrap:wrap;opacity:0;transform:translateY(8px) scale(.85);transform-origin:var(--ax,50%) 100%;pointer-events:none;transition:opacity .25s,transform .25s}
+.peek.on{opacity:1;transform:none;transition:opacity .18s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.peek::after{content:'';position:absolute;left:var(--ax,50%);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:var(--paper);transform:rotate(45deg);border-radius:2px}
+.peek b{font-size:28px;line-height:1;font-weight:400}
+.peek span{flex:1;min-width:150px}
+.peek i{flex-basis:100%;font-style:normal;font-size:13.5px;color:#8a4b00;border-top:1.5px dashed rgba(22,19,15,.3);padding-top:6px}
 .bbcity .ppl{animation:walk 46s linear infinite}
 .bbcity .ppl:nth-of-type(even){animation-duration:64s;animation-direction:reverse}
 @keyframes walk{from{translate:0 0}to{translate:-260px 0}}
@@ -44,7 +53,7 @@ h1 small{display:block;font-size:clamp(46px,min(14.5vw,11svh),124px);letter-spac
 .btn{display:inline-block;padding:13px 22px;border-radius:14px;background:linear-gradient(180deg,#ffd98a,#f0a54a);color:#231a05;font-weight:900;font-size:17px;text-decoration:none;box-shadow:0 5px 0 #a96a1c,0 14px 26px -12px rgba(240,165,74,.7);transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a96a1c}
 .btn.alt{background:rgba(8,11,34,.6);color:var(--cream);border:1.5px solid rgba(246,198,103,.6);box-shadow:none;backdrop-filter:blur(6px)}
-.tap-hint{position:absolute;z-index:2;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;margin-left:-74px;width:148px;padding:4px 0;border-radius:99px;background:rgba(8,11,34,.62);text-align:center;font-size:13px;color:#fff;opacity:.9;animation:bob 2s ease-in-out infinite;pointer-events:none;transition:opacity .5s}
+.tap-hint{position:absolute;z-index:2;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;margin-left:-96px;width:192px;padding:4px 0;border-radius:99px;background:rgba(8,11,34,.62);text-align:center;font-size:13px;color:#fff;opacity:.9;animation:bob 2s ease-in-out infinite;pointer-events:none;transition:opacity .5s}
 @keyframes bob{50%{transform:translateY(-5px)}}
 
 /* ---------- dock ---------- */
@@ -84,6 +93,7 @@ h2 em{font-style:normal;color:var(--gold)}
 .card.slim p{display:inline;font-size:15px;color:var(--mut)}
 .card h3{font-size:22px;font-weight:900;line-height:1.2;margin-top:2px}
 .card p{margin-top:6px;font-size:16px;color:#dfdbf7}
+.card p.fine{font-size:12.5px;color:var(--mut);margin-top:8px}
 .stop.now .card{border-color:rgba(246,198,103,.7)}
 .stop.now time::after{content:'עכשיו';font-family:Heebo,sans-serif;font-size:12px;font-weight:900;background:var(--gold);color:#231a05;padding:2px 9px;border-radius:99px;margin-inline-start:9px;vertical-align:middle;letter-spacing:0}
 .tag{display:inline-block;margin-top:12px;padding:5px 11px;border-radius:9px;background:rgba(143,115,255,.2);color:#d6caff;font-family:'JetBrains Mono',Heebo,monospace;font-size:12.5px;font-weight:700}
@@ -168,7 +178,7 @@ h2 em{font-style:normal;color:var(--gold)}
 .pk h4.red{color:#a3221a}
 .pk p{font-weight:700;font-size:16.5px;line-height:1.36;text-wrap:balance}
 .pk p span{font-family:'JetBrains Mono',monospace;font-size:.82em;font-weight:700;direction:ltr;unicode-bidi:isolate}
-.pk small{display:block;margin-top:9px;padding-top:7px;border-top:2px solid var(--ink);font-family:'Noto Rashi Hebrew',serif;font-size:15px;font-weight:600}
+.pk small{display:block;text-wrap:balance;line-height:1.3;margin-top:9px;padding-top:7px;border-top:2px solid var(--ink);font-family:'Noto Rashi Hebrew',serif;font-size:15px;font-weight:600}
 .btn.paste{display:block;margin:18px auto 0}
 
 /* ---------- flip cards ---------- */

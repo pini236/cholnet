@@ -27,16 +27,105 @@
   maybeRedraw();
   window.addEventListener('resize', maybeRedraw);
 
+  /* ---- peek into the windows: every tap opens a little scene ---- */
   var WARM = ['#ffd98a', '#ffc76b', '#ffe6ad', '#e6efff'];
-  var hint = $('#tapHint'), taps = 0;
+  var SCENES = [
+    ['📖', 'חברותא על דף גמרא. Pair programming, גרסת המקור.'],
+    ['🕎', 'נר שביעי דולק. לא לגעת, זה production.'],
+    ['👶', 'התינוק התעורר. זה ה־on-call האמיתי.'],
+    ['🍲', 'הטשולנט כבר על הפלטה. ETA: שבת בצהריים.'],
+    ['💻', 'מתכנת עובד מהבית. האינטרנט מסונן, הקוד לא.'],
+    ['📞', 'מקשיבים לקו נייעס. שלוחה 3, מבזקים.'],
+    ['🧺', 'מקפלים כביסה של תשעה ילדים. Batch job.'],
+    ['🥔', 'קיגל בתנור. לא לפתוח עד הבוקר!'],
+    ['🎻', 'חזרות על ניגון חדש לטיש.'],
+    ['🐟', 'הרינג ובצל. ה־smoke test עבר.'],
+    ['📚', 'ארון ספרים מקיר לקיר. Documentation.'],
+    ['📐', 'מודדים את המרפסת. Push בקרוב.'],
+    ['🕯️', 'מכינים נרות שבת. Scheduled task.'],
+    ['🛏️', 'שמונה ילדים בחדר אחד. Horizontal scaling.'],
+    ['🍩', 'סופגניות אחרונות של חנוכה. ה־sprint goal הושג.'],
+    ['☎️', 'טלפון כשר מצלצל. אין ווטסאפ, יש שקט.'],
+    ['🧵', 'תופרים שמלה לחתונה של מחר, מהגמ״ח.'],
+    ['🥖', 'חלות עולות על השיש. Build עבר.'],
+    ['🎲', 'סביבון על הרצפה. נס גדול היה ב־production.'],
+    ['🧮', 'סוגרים את חשבון הגמ״ח. Open source, אבל עם ספרים.'],
+    ['🍵', 'כוס תה ושקט. סוף סוף idle.'],
+    ['👵', 'סבתא ממלאת קישקע. Backend בעבודת יד.']
+  ];
+  var OFFS = ['כיבו את האור. Dark mode.', 'ששש… כאן כבר ישנים.', 'לילה טוב, וגוט שאבעס.', 'תריס מוגף. Do not disturb.'];
+  var SPOTS = [
+    ['.opera', '🕍 בית המדרש של נדבורנה. כנפי מלאכים, לא סידני.'],
+    ['.moon', '🌙 ירח דקיק של ראש חודש טבת. Sprint חדש.'],
+    ['.chan', '🕎 חנוכייה בחלון. פרסומי ניסא, בלי אלגוריתם.'],
+    ['.ppl', ['״גוט שאבעס!״', '״א פרייליכן חנוכה!״', '״סליחה, ממהר למניין.״', '״ראית איזה תור אצל מוטי׳ס?״', '״איפה קונים פה קיגל?״ (או קוגל. פונה לשתי ההגיות.)']]
+  ];
+  var hero = $('#top'), hint = $('#tapHint'), peek = document.createElement('div'), peekT = null, deck = [], lit = 0, taps = 0;
+  peek.className = 'peek'; peek.setAttribute('role', 'status'); hero.appendChild(peek);
+  function nextScene() {
+    if (!deck.length) { deck = SCENES.slice(); for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = deck[i]; deck[i] = deck[j]; deck[j] = t; } }
+    return deck.pop();
+  }
+  function say(html, cx, cy) {
+    var hr = hero.getBoundingClientRect();
+    peek.innerHTML = html;
+    peek.classList.remove('on'); void peek.offsetWidth;
+    var pw = peek.offsetWidth, ph = peek.offsetHeight;
+    var x = Math.max(8, Math.min(hr.width - pw - 8, cx - hr.left - pw / 2)), y = cy - hr.top - ph - 14;
+    if (y < 8) y = cy - hr.top + 26;
+    peek.style.left = x + 'px'; peek.style.top = y + 'px';
+    peek.style.setProperty('--ax', Math.max(14, Math.min(pw - 14, cx - hr.left - x)) + 'px');
+    peek.classList.add('on');
+    clearTimeout(peekT); peekT = setTimeout(function () { peek.classList.remove('on'); }, 3600);
+  }
+  function nearestWindow(x, y) {
+    var best = null, bd = 30 * 30, ws = cityEl.querySelectorAll('[data-w]');
+    for (var i = 0; i < ws.length; i++) {
+      var r = ws[i].getBoundingClientRect();
+      if (r.bottom < y - 40 || r.top > y + 40) continue;
+      var dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = ws[i]; }
+    }
+    return best;
+  }
+  function setWindow(r, on) {
+    var NS = 'http://www.w3.org/2000/svg';
+    r.setAttribute('data-w', on ? '1' : '0');
+    r.setAttribute('fill', on ? WARM[Math.floor(Math.random() * WARM.length)] : '#1d2050');
+    r.classList.remove('blink');
+    if (r._em) { r._em.parentNode.removeChild(r._em); r._em = null; }
+    if (!on) return null;
+    var sc = nextScene(), x = +r.getAttribute('x'), y = +r.getAttribute('y'), w = +r.getAttribute('width'), h = +r.getAttribute('height');
+    var t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', x + w / 2); t.setAttribute('y', y + h / 2);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
+    t.setAttribute('font-size', Math.max(11, Math.min(w, h) * 1.02));
+    t.setAttribute('class', 'wem');
+    t.textContent = sc[0];
+    r.parentNode.appendChild(t); r._em = t;
+    return sc;
+  }
   cityEl.addEventListener('click', function (e) {
-    var els = document.elementsFromPoint(e.clientX, e.clientY), r = null;
-    for (var i = 0; i < els.length; i++) if (els[i].getAttribute && els[i].getAttribute('data-w') != null) { r = els[i]; break; }
-    if (!r) return;
-    var on = r.getAttribute('data-w') === '1';
-    r.setAttribute('data-w', on ? '0' : '1');
-    r.setAttribute('fill', on ? '#1d2050' : WARM[Math.floor(Math.random() * WARM.length)]);
+    var x = e.clientX, y = e.clientY, i, el;
     if (++taps === 1 && hint) hint.style.opacity = 0;
+    var r = nearestWindow(x, y);
+    if (!r) {
+      for (i = 0; i < SPOTS.length; i++) {
+        el = e.target.closest && e.target.closest(SPOTS[i][0]);
+        if (el) { var m = SPOTS[i][1]; say('<span>' + esc(typeof m === 'string' ? m : m[Math.floor(Math.random() * m.length)]) + '</span>', x, y); return; }
+      }
+      return;
+    }
+    var b = r.getBoundingClientRect(), cx = b.left + b.width / 2;
+    /* a lit window that we have not peeked into yet opens its scene; a peeked one goes to sleep */
+    if (r.getAttribute('data-w') === '1' && r._em) {
+      setWindow(r, false); lit--;
+      say('<span>' + esc(OFFS[Math.floor(Math.random() * OFFS.length)]) + '</span>', cx, b.top);
+    } else {
+      var sc = setWindow(r, true); lit++;
+      say('<b>' + sc[0] + '</b><span>' + esc(sc[1]) + '</span>' + (lit === 7 ? '<i>🕎 שבעה חלונות דולקים. נר שביעי, שכוייח!</i>' : ''), cx, b.top);
+    }
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
   });
 
   /* ================= countdown ================= */
@@ -286,6 +375,7 @@
   /* ================= pashkevilim ================= */
   var PK = [
     ['גילוי דעת', 0, 'הננו להודיע בשער בת רבים כי אין לדחוף ל־<span>main</span> בערב שבת אחר חצות היום, ואין צריך לומר בערב חג. וכל המוסיף, מוסיף <span>rollback</span>.', 'בד״ץ ה־CI/CD'],
+    ['דרוש קיגל', 0, 'למשרה מלאה בליל שישי: קיגל תפוחי אדמה, עם ניסיון של לילה שלם בתנור. חום, רך, פינות שרופות יתרון. תנאים טובים למתאימים.', 'הכתוב בלשון קיגל מטעמי נוחות בלבד. המודעה פונה לקוגל ולקיגל כאחד'],
     ['מחאה גלויה', 1, 'על פריצת הגדר של <span>Dark Mode</span>, שנכנס למחנה בלי לשאול את ה־<span>Design System</span>. אבותינו קראו שחור על גבי לבן, וכך ננהג.', 'ועד משמרת ה־UI'],
     ['דרוש', 0, 'שבעס גוי (<span>AI Agent</span>) לעבודות <span>production</span> בסופ״ש. ניסיון ב־<span>on-call</span> חובה. הרשאות יינתנו בתוך ה־<span>Sandbox</span> בלבד.', 'לפרטים: בערוץ agents#'],
     ['אזהרה חמורה', 1, 'נמצא סוכן שמריץ סקריפטים מחוץ ל־<span>Sandbox</span>. כל היודע דבר מתבקש להשיבו ל־<span>container</span> שלו, ויפה שעה אחת קודם.', 'ועד משמרת הסייגים'],

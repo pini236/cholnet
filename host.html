@@ -194,7 +194,7 @@
       go.hidden = true;
     } else {
       var rv = S.phase === 'reveal';
-      h = '<h3>שאלה ' + (S.qi + 1) + ' מתוך ' + QUIZ.length + (q.x > 1 ? ' · ניקוד כפול' : '') + '</h3><div class="hw">' + esc(q.w) + '</div><div class="hopts">';
+      h = '<h3>שאלה ' + (S.qi + 1) + ' מתוך ' + QUIZ.length + (q.x > 1 ? ' · ניקוד כפול' : '') + '</h3>' + (q.q ? '<p class="sub" style="text-align:center;margin-bottom:2px">' + esc(q.q) + '</p>' : '') + '<div class="hw">' + esc(q.w) + (q.q ? '?' : '') + '</div><div class="hopts">';
       for (var i = 0; i < 4; i++) h += '<div dir="auto" class="' + (SEC && SEC.answers[S.qi] === i ? 'right' : '') + '">' + esc(q.o[i]) + (rv ? '<i>' + S.reveal.counts[i] + '</i>' : '') + '</div>';
       h += '</div><div class="stat"><span id="hans"></span><span id="htime"></span></div>';
       if (SEC) h += '<div class="note" style="text-align:start"><b>להקריא אחרי החשיפה</b>' + esc(SEC.notes[S.qi]) + '</div>';
