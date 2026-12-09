@@ -2,7 +2,7 @@
    and re-posts a snapshot every second; this function only relays it and queues players' actions. */
 const crypto = require('crypto');
 
-const HOST_HASH = '72fc320065c04ed971bcdaf9545612baf9aa01085f79665d73cf0c866959271b';
+const HOST_HASH = 'b4dadda91edd4015a5dbcbe862592c2fec8d672d4091f872ba3a9466e8712a02';
 const DICT_OPENS_AT = Date.parse('2026-12-10T20:00:00Z'); // 22:00 Israel time, after the tour
 
 /* The answer key and the full dictionary are committed encrypted (api/_secret.json); the key is the QUIZ_KEY env var. */
