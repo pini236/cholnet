@@ -35,8 +35,7 @@
 <div id="modal"><div class="card"><p id="mtxt" style="font-weight:700;font-size:18px;line-height:1.4"></p><button class="btn" id="myes">כן</button><button class="btn ghost" id="mno">ביטול</button></div></div>
 <main id="app">
   <div class="top"><span class="h">דף המנחה</span><span class="pill"><i class="dot" id="dot"></i><span id="conn">מתחבר</span></span></div>
-  <div id="denied" class="card" hidden><p style="font-weight:700;font-size:18px">הקישור הזה צריך את מפתח המנחה.</p><p class="sub">פתחו את קישור המנחה המלא (זה שמסתיים ב־<span dir="ltr">#k=…</span>), או הדביקו כאן את המפתח:</p><form id="kf"><input class="field" id="kin" dir="ltr" autocomplete="off" style="font-size:16px;margin-top:12px" placeholder="מפתח המנחה"><button class="btn" type="submit">כניסה</button></form></div>
-  <div id="other" class="warn" hidden>מסך מנחה אחר פעיל כרגע (מכשיר או לשונית אחרת), והשחקנים רואים אותו ולא את המסך הזה.<button class="btn" id="take" style="margin-top:10px">להעביר את המשחק למסך הזה</button></div>
+  <div id="denied" class="card" hidden><p style="font-weight:700;font-size:18px">צריך את מפתח המנחה.</p><form id="kf"><input class="field" id="kin" dir="ltr" autocomplete="off" autocapitalize="off" style="font-size:18px;margin-top:12px" placeholder="מפתח המנחה"><button class="btn" type="submit">כניסה</button></form><p class="err" id="kerr"></p></div>
   <div id="main" hidden>
     <div class="card" id="joinCard">
       <h3>שלב 1 · כולם מצטרפים</h3>
@@ -56,10 +55,11 @@
         <button class="btn ghost" id="dict"></button>
       </div>
       <button class="btn danger" id="reset">משחק חדש (מאפס שחקנים וניקוד)</button>
+      <button class="btn ghost" id="close">לסגור את החידון</button>
       <ol class="steps" style="margin-top:14px">
-        <li>השאירו את הדף הזה <b>פתוח</b> לאורך כל המשחק. כשהוא סגור, החידון סגור ואף אחד לא יכול להצטרף.</li>
-        <li>כולם סורקים את ה־QR (או מקלידים את הקוד) וכותבים שם. השמות מופיעים כאן. כשכולם בפנים: <b>התחל משחק</b>. שום דבר לא מתחיל לבד.</li>
-        <li>אחרי כל שאלה התשובה נחשפת לבד בתום 20 שניות (או כשכולם ענו). קוראים את ההסבר בקול, ואז <b>שאלה הבאה</b>.</li>
+        <li>המשחק רץ בשרת, והדף הזה הוא רק <b>השלט</b>. אפשר לסגור אותו, לנעול את הטלפון או לפתוח אותו ממכשיר אחר: המשחק ממשיך מאותה נקודה.</li>
+        <li>כולם סורקים את ה־QR (או מקלידים את הקוד) וכותבים שם. כשכולם בפנים: <b>התחל משחק</b>. שום דבר לא מתחיל לבד.</li>
+        <li>כל שאלה נחשפת לבד בתום 20 שניות (או כשכולם ענו). קוראים את ההסבר בקול, ואז <b>שאלה הבאה</b>.</li>
         <li>רוצים לשחק בעצמכם? פתחו את קישור השחקנים בלשונית נוספת.</li>
       </ol>
     </div>
@@ -71,160 +71,93 @@
 <script>
 (function () {
   var N = GNet, esc = N.esc, $ = function (id) { return document.getElementById(id); };
-  var DUR = 20000, LEAD = 3200, GRACE = 1300;
   var m = /k=([\w-]+)/.exec(location.hash), KEY = m ? m[1] : N.ls.get('bbq_hostkey');
-  if (m) { N.ls.set('bbq_hostkey', KEY); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  if (m) { N.ls.set('bbq_hostkey', KEY); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   $('kf').addEventListener('submit', function (ev) { ev.preventDefault(); var v = $('kin').value.trim().replace(/^.*k=/, ''); if (v) { N.ls.set('bbq_hostkey', v); location.reload(); } });
   if (!KEY) { $('denied').hidden = false; return; }
 
-  var S = N.ls.get('bbq_host'), SEC = null, acks = [], dirty = true, authed = false, syncing = false, lastCur = 0;
-  function newPin() { return String(1000 + Math.floor(Math.random() * 9000)); }
-  function fresh(prevE, pin) { return { pin: pin || newPin(), e: Math.max(Date.now(), (prevE || 0) + 1), v: 0, phase: 'lobby', qi: -1, qStart: 0, qEnd: 0, players: {}, ans: {}, reveal: null, dictOpen: false, bots: {} }; }
-  if (!S || !S.players) S = fresh();
-  if (!S.pin) S.pin = newPin();
-  function save() { S.v++; dirty = true; N.ls.set('bbq_host', S); draw(); }
-
-  function ranked() {
-    return Object.keys(S.players).map(function (id) { var p = S.players[id]; return { id: id, name: p.name, s: p.s, st: p.st, lp: p.lp || 0, lc: p.lc, lch: p.lch, j: p.j }; })
-      .sort(function (a, b) { return b.s - a.s || a.j - b.j; });
-  }
-  function publicSnap() {
-    var cur = S.ans[S.qi] || {}, ps = ranked().map(function (p) {
-      var o = { id: p.id, name: p.name, s: p.s, st: p.st, a: S.phase === 'q' ? !!cur[p.id] : false };
-      if (S.phase === 'reveal' || S.phase === 'final') { o.lp = p.lp; o.lc = p.lc; o.lch = p.lch; }
-      return o;
-    });
-    return { e: S.e, v: S.v, phase: S.phase, qi: S.qi, n: QUIZ.length, qStart: S.qStart, qEnd: S.qEnd, dur: DUR, x: (QUIZ[S.qi] && QUIZ[S.qi].x) || 1, dictOpen: S.dictOpen, players: ps, reveal: S.phase === 'reveal' ? S.reveal : null };
-  }
-
-  /* ---------- game logic ---------- */
-  function record(pid, c, t) {
-    var cur = S.ans[S.qi]; if (!cur || cur[pid] || !S.players[pid]) return false;
-    if (t > S.qEnd + 1500) return false;
-    var ms = Math.min(DUR, Math.max(0, t - S.qStart)), ok = c === SEC.answers[S.qi], x = QUIZ[S.qi].x || 1;
-    cur[pid] = { c: c, ms: ms, ok: ok, pts: ok ? Math.round((1000 - 500 * ms / DUR) * x) : 0 };
-    return true;
-  }
-  function inbox(items) {
-    var ch = false;
-    items.sort(function (a, b) { return (a.kind === 'join' ? 0 : 1) - (b.kind === 'join' ? 0 : 1) || a.t - b.t; });
-    items.forEach(function (it) {
-      acks.push(it.k);
-      if (it.kind === 'join') {
-        var p = S.players[it.pid];
-        if (!p) { if (Object.keys(S.players).length < 60) { S.players[it.pid] = { name: uniq(it.name), s: 0, st: 0, j: it.t }; ch = true; } }
-        else if (p.name !== it.name && p.raw !== it.name) { p.raw = it.name; p.name = uniq(it.name, it.pid); ch = true; }
-      } else if (it.kind === 'ans' && S.phase === 'q' && it.qi === S.qi && SEC) { if (record(it.pid, it.c, it.t)) ch = true; }
-    });
-    if (acks.length > 400) acks = acks.slice(-400);
-    if (ch) save();
-  }
-  function uniq(name, self) {
-    var names = Object.keys(S.players).filter(function (id) { return id !== self; }).map(function (id) { return S.players[id].name; }), n = name, i = 2;
-    while (names.indexOf(n) >= 0) n = name + ' ' + (i++);
-    return n;
-  }
-  function startQ(i) {
-    S.qi = i; S.phase = 'q'; S.qStart = N.now() + LEAD; S.qEnd = S.qStart + DUR; S.ans[i] = {}; S.reveal = null;
-    Object.keys(S.bots).forEach(function (id) { S.bots[id] = { at: S.qStart + 1500 + Math.random() * 14000, c: Math.random() < 0.6 ? SEC.answers[i] : Math.floor(Math.random() * 4) }; });
-    save();
-  }
-  function reveal() {
-    if (S.phase !== 'q') return;
-    var cur = S.ans[S.qi] || {}, counts = [0, 0, 0, 0];
-    Object.keys(S.players).forEach(function (id) {
-      var p = S.players[id], a = cur[id];
-      if (a) { counts[a.c]++; p.s += a.pts; p.st = a.ok ? p.st + 1 : 0; p.lp = a.pts; p.lc = a.ok; p.lch = a.c; }
-      else { p.st = 0; p.lp = 0; p.lc = false; p.lch = null; }
-    });
-    S.reveal = { c: SEC.answers[S.qi], counts: counts, note: SEC.notes[S.qi] }; S.phase = 'reveal'; save();
-  }
-  function next() {
-    if (!SEC) return;
-    if (S.phase === 'lobby') startQ(0);
-    else if (S.phase === 'reveal') { if (S.qi + 1 < QUIZ.length) startQ(S.qi + 1); else { S.phase = 'final'; S.dictOpen = true; save(); } }
-  }
-  function tick() {
-    var now = N.now();
-    if (S.phase === 'q' && SEC) {
-      var ch = false;
-      Object.keys(S.bots).forEach(function (id) { var b = S.bots[id]; if (b && b.at && now >= b.at) { if (record(id, b.c, b.at)) ch = true; b.at = 0; } });
-      if (ch) save();
-      var ids = Object.keys(S.players), cur = S.ans[S.qi] || {}, all = ids.length > 0 && ids.every(function (id) { return cur[id]; });
-      if (now > S.qEnd + GRACE || (all && now > S.qStart + 800)) reveal();
-    }
-    $('dot').classList.toggle('off', !N.alive()); $('conn').textContent = N.alive() ? (authed ? 'מחובר' : 'מתחבר') : 'אין חיבור';
-    $('toast').classList.toggle('on', !N.alive() && Date.now() - t0 > 7000);
-    drawLive();
-  }
+  /* The game itself runs on the server. This page shows it and sends button presses. */
+  var snap = null, SEC = null, pin = null, authed = false, busy = false, drawn = '', qrFor = '', odd = { n: 0 };
   var t0 = Date.now();
 
-  function sync() {
-    if (syncing) return; syncing = true;
-    var sent = acks.slice();
-    N.post({ op: 'sync', key: KEY, pin: S.pin, snap: publicSnap(), ack: sent, wantSecret: !SEC }).then(function (r) {
-      syncing = false;
-      if (r._status === 403) { $('main').hidden = true; $('denied').hidden = false; N.ls.set('bbq_hostkey', null); return; }
-      if (!authed) { authed = true; $('main').hidden = false; draw(); }
-      if (r.secret) { SEC = r.secret; draw(); }
-      lastCur = r.cur || 0; $('other').hidden = !(lastCur > S.e);
-      if (r.inbox && r.inbox.length) inbox(r.inbox);
-    }).catch(function () { syncing = false; });
+  function accept(r) {
+    if (r._status === 403) { $('main').hidden = true; $('denied').hidden = false; $('kerr').textContent = 'המפתח לא נכון.'; N.ls.set('bbq_hostkey', null); KEY = null; return; }
+    if (r.secret) SEC = r.secret;
+    if (r.pin) pin = r.pin;
+    if ('snap' in r) snap = N.pick(snap, r.snap, odd);
+    if (!authed) { authed = true; $('main').hidden = false; }
+    draw();
   }
+  function call(what, extra) {
+    if (!KEY) return Promise.resolve();
+    var b = { op: 'host', key: KEY, do: what, wantSecret: !SEC, from: snap ? snap.phase + ':' + snap.qi : 'none' };
+    if (extra) for (var k in extra) b[k] = extra[k];
+    return N.post(b).then(accept).catch(function () {});
+  }
+  function press(what, extra) { if (busy) return; busy = true; call(what, extra).then(function () { busy = false; }); }
 
-  /* ---------- UI ---------- */
   function ask(txt, yes) { $('mtxt').textContent = txt; $('modal').classList.add('on'); $('myes').onclick = function () { $('modal').classList.remove('on'); yes(); }; }
   $('mno').onclick = function () { $('modal').classList.remove('on'); };
-  $('go').onclick = function () { next(); sync(); };
-  $('skip').onclick = function () { reveal(); sync(); };
-  $('reset').onclick = function () { ask('לפתוח משחק חדש? כל השחקנים והניקוד יימחקו (מי שכבר כתב שם יצטרף מחדש אוטומטית).', function () { var d = S.dictOpen && S.phase !== 'final'; S = fresh(S.e, S.pin); S.dictOpen = d; save(); sync(); }); };
-  $('take').onclick = function () { S.e = Math.max(Date.now(), lastCur + 1); $('other').hidden = true; save(); sync(); };
-  $('bots').onclick = function () { var names = ['בוט יענקי', 'בוט שרוליק', 'בוט מוישי', 'בוט חיימקה', 'בוט בערל', 'בוט פייגי']; for (var i = 0; i < 3; i++) { var id = 'bot' + Math.random().toString(36).slice(2, 9); S.players[id] = { name: uniq(names[Object.keys(S.bots).length % names.length]), s: 0, st: 0, j: N.now() }; S.bots[id] = {}; } save(); };
-  $('dict').onclick = function () { S.dictOpen = !S.dictOpen; save(); sync(); };
-  var joinUrl = location.origin + '/game?c=' + S.pin + (N.room ? '&room=' + N.room : '');
-  $('jurl').textContent = location.host + '/game' + (N.room ? '?room=' + N.room : '');
-  $('pinBig').textContent = S.pin;
-  try { var qr = qrcode(0, 'M'); qr.addData(joinUrl); qr.make(); $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
-  $('copy').onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(joinUrl) : Promise.reject()).then(function () { b.textContent = 'הועתק ✓'; }, function () { b.textContent = joinUrl; }); };
+  function phase() { return snap ? snap.phase : 'closed'; }
+  $('go').onclick = function () { var p = phase(); if (p === 'closed' || p === 'final') press('new', { pin: pin || '' }); else press('next'); };
+  $('skip').onclick = function () { press('reveal'); };
+  $('reset').onclick = function () { ask('לפתוח משחק חדש? כל השחקנים והניקוד יימחקו. קוד המשחק נשאר, ומי שכבר בפנים יצטרף מחדש אוטומטית.', function () { press('new', { pin: pin || '' }); }); };
+  $('close').onclick = function () { ask('לסגור את החידון? אף אחד לא יוכל להצטרף עד שתפתחו משחק חדש.', function () { press('close'); }); };
+  $('bots').onclick = function () { press('bots'); };
+  $('dict').onclick = function () { press('dict'); };
+  function joinUrl() { return location.origin + '/game?c=' + pin + (N.room ? '&room=' + N.room : ''); }
+  $('copy').onclick = function () { var b = this, u = joinUrl(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { b.textContent = 'הועתק ✓'; }, function () { b.textContent = u; }); };
 
   function draw() {
     if (!authed) return;
-    var ps = ranked(), h = '', q = QUIZ[S.qi], go = $('go');
+    var p = phase(), ps = snap ? snap.players : [], h = '', q = snap && QUIZ[snap.qi], go = $('go'), playing = p === 'q' || p === 'reveal';
     $('pc').textContent = ps.length;
-    $('dict').textContent = S.dictOpen ? 'לנעול את המילון באתר' : 'לפתוח את המילון באתר';
-    $('joinCard').style.display = S.phase === 'lobby' ? '' : 'none';
-    $('skip').hidden = S.phase !== 'q';
-    if (S.phase === 'lobby') {
-      h = '<h3>שלב 2 · מתחילים</h3><p style="font-weight:700;font-size:18px">' + (ps.length ? ps.length + ' שחקנים בפנים. כשכולם כאן, לוחצים התחל.' : 'ממתינים לשחקנים') + '</p><p class="sub" style="margin-top:4px">' + QUIZ.length + ' שאלות · 20 שניות לשאלה · עד 1,000 נקודות לתשובה מהירה · השאלה האחרונה שווה כפול</p>';
-      go.textContent = SEC ? (ps.length ? 'התחל משחק עם ' + ps.length + ' שחקנים ←' : 'מחכים לשחקן ראשון…') : 'טוען שאלות…'; go.disabled = !SEC || !ps.length; go.hidden = false;
-    } else if (S.phase === 'final') {
-      h = '<h3>מצב</h3><p style="font-weight:700;font-size:20px">המשחק הסתיים 🎉</p><p class="sub" style="margin-top:4px">' + (ps[0] ? 'המנצח/ת: ' + esc(ps[0].name) + ' עם ' + ps[0].s + ' נקודות. ' : '') + 'המילון המלא נפתח באתר.</p>';
-      go.hidden = true;
-    } else {
-      var rv = S.phase === 'reveal';
-      h = '<h3>שאלה ' + (S.qi + 1) + ' מתוך ' + QUIZ.length + (q.x > 1 ? ' · ניקוד כפול' : '') + '</h3>' + (q.q ? '<p class="sub" style="text-align:center;margin-bottom:2px">' + esc(q.q) + '</p>' : '') + '<div class="hw">' + esc(q.w) + (q.q ? '?' : '') + '</div><div class="hopts">';
-      for (var i = 0; i < 4; i++) h += '<div dir="auto" class="' + (SEC && SEC.answers[S.qi] === i ? 'right' : '') + '">' + esc(q.o[i]) + (rv ? '<i>' + S.reveal.counts[i] + '</i>' : '') + '</div>';
-      h += '</div><div class="stat"><span id="hans"></span><span id="htime"></span></div>';
-      if (SEC) h += '<div class="note" style="text-align:start"><b>להקריא אחרי החשיפה</b>' + esc(SEC.notes[S.qi]) + '</div>';
-      go.hidden = !rv; go.disabled = false; go.textContent = S.qi + 1 < QUIZ.length ? 'שאלה הבאה ←' : 'לפודיום 🏆';
+    $('dict').textContent = snap && snap.dictOpen ? 'לנעול את המילון באתר' : 'לפתוח את המילון באתר';
+    $('joinCard').style.display = p === 'lobby' ? '' : 'none';
+    $('skip').hidden = p !== 'q';
+    $('bots').hidden = p === 'closed' || p === 'final'; $('dict').hidden = p === 'closed';
+    $('reset').hidden = p === 'closed' || p === 'final'; $('close').hidden = p === 'closed';
+    if (p === 'lobby' && pin && qrFor !== pin) {
+      qrFor = pin; $('pinBig').textContent = pin; $('jurl').textContent = location.host + '/game' + (N.room ? '?room=' + N.room : '');
+      try { var qr = qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
     }
-    $('stage').innerHTML = h;
+    if (p === 'closed') {
+      h = '<h3>מצב</h3><p style="font-weight:700;font-size:18px">החידון סגור</p><p class="sub" style="margin-top:4px">מי שנכנס עכשיו רואה ״עוד לא התחלנו״. פתיחת משחק מציגה קוד ו־QR להצטרפות.' + (N.room ? ' (חדר בדיקות)' : '') + '</p>';
+      go.textContent = 'לפתוח את החידון ←'; go.disabled = false; go.hidden = false;
+    } else if (p === 'lobby') {
+      h = '<h3>שלב 2 · מתחילים</h3><p style="font-weight:700;font-size:18px">' + (ps.length ? ps.length + ' שחקנים בפנים. כשכולם כאן, לוחצים התחל.' : 'ממתינים לשחקנים') + '</p><p class="sub" style="margin-top:4px">' + QUIZ.length + ' שאלות · 20 שניות לשאלה · עד 1,000 נקודות לתשובה מהירה · השאלה האחרונה שווה כפול</p>';
+      go.textContent = ps.length ? 'התחל משחק עם ' + ps.length + ' שחקנים ←' : 'מחכים לשחקן ראשון…'; go.disabled = !ps.length; go.hidden = false;
+    } else if (p === 'final') {
+      h = '<h3>מצב</h3><p style="font-weight:700;font-size:20px">המשחק הסתיים 🎉</p><p class="sub" style="margin-top:4px">' + (ps[0] ? 'המנצח/ת: ' + esc(ps[0].name) + ' עם ' + ps[0].s + ' נקודות. ' : '') + 'המילון המלא נפתח באתר.</p>';
+      go.textContent = 'משחק נוסף ←'; go.disabled = false; go.hidden = false;
+    } else {
+      var rv = p === 'reveal', right = SEC ? SEC.answers[snap.qi] : (rv ? snap.reveal.c : -1);
+      h = '<h3>שאלה ' + (snap.qi + 1) + ' מתוך ' + snap.n + (snap.x > 1 ? ' · ניקוד כפול' : '') + '</h3>' + (q.q ? '<p class="sub" style="text-align:center;margin-bottom:2px">' + esc(q.q) + '</p>' : '') + '<div class="hw">' + esc(q.w) + (q.q ? '?' : '') + '</div><div class="hopts">';
+      for (var i = 0; i < 4; i++) h += '<div dir="auto" class="' + (right === i ? 'right' : '') + '">' + esc(q.o[i]) + (rv ? '<i>' + snap.reveal.counts[i] + '</i>' : '') + '</div>';
+      h += '</div><div class="stat"><span id="hans"></span><span id="htime"></span></div>';
+      if (SEC) h += '<div class="note" style="text-align:start"><b>להקריא אחרי החשיפה</b>' + esc(SEC.notes[snap.qi]) + '</div>';
+      go.hidden = !rv; go.disabled = false; go.textContent = snap.qi + 1 < snap.n ? 'שאלה הבאה ←' : 'לפודיום 🏆';
+    }
     var lb = '';
-    ps.forEach(function (p, i) { lb += '<div class="row"><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(p.name) + (p.st >= 3 ? ' 🔥' + p.st : '') + '</span>' + (S.phase === 'q' && (S.ans[S.qi] || {})[p.id] ? '<span class="up">ענה ✓</span>' : '') + '<span class="sc">' + p.s + '</span></div>'; });
-    $('lb').innerHTML = lb || '<p class="sub" style="margin:0">עוד אף אחד לא הצטרף</p>';
-    drawLive();
+    ps.forEach(function (pl, i) { lb += '<div class="row"><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(pl.name) + (pl.st >= 3 ? ' 🔥' + pl.st : '') + '</span>' + (p === 'q' && pl.a ? '<span class="up">ענה ✓</span>' : '') + '<span class="sc">' + pl.s + '</span></div>'; });
+    var key = h + '|' + lb + '|' + go.textContent;
+    if (key !== drawn) { drawn = key; $('stage').innerHTML = h; $('lb').innerHTML = lb || '<p class="sub" style="margin:0">עוד אף אחד לא הצטרף</p>'; }
+    live();
   }
-  function drawLive() {
-    if (S.phase !== 'q' && S.phase !== 'reveal') return;
-    var a = $('hans'), t = $('htime'); if (!a) return;
-    var n = Object.keys(S.ans[S.qi] || {}).length, tot = Object.keys(S.players).length, now = N.now();
-    a.textContent = n + ' מתוך ' + tot + ' ענו';
-    t.textContent = S.phase === 'reveal' ? 'התשובה נחשפה' : now < S.qStart ? 'מתחיל בעוד ' + Math.ceil((S.qStart - now) / 1000) : 'נותרו ' + Math.max(0, Math.ceil((S.qEnd - now) / 1000)) + ' שנ׳';
+  function live() {
+    var a = $('hans'), t = $('htime'); if (!a || !snap) return;
+    var n = 0, now = N.now(); snap.players.forEach(function (pl) { if (pl.a) n++; });
+    a.textContent = snap.phase === 'q' ? n + ' מתוך ' + snap.players.length + ' ענו' : '';
+    t.textContent = snap.phase === 'reveal' ? 'התשובה נחשפה' : now < snap.qStart ? 'מתחיל בעוד ' + Math.ceil((snap.qStart - now) / 1000) : 'נותרו ' + Math.max(0, Math.ceil((snap.qEnd - now) / 1000)) + ' שנ׳';
+  }
+  function tick() {
+    $('dot').classList.toggle('off', !N.alive()); $('conn').textContent = N.alive() ? (authed ? 'מחובר' : 'מתחבר') : 'אין חיבור';
+    $('toast').classList.toggle('on', !N.alive() && Date.now() - t0 > 7000);
+    live();
   }
 
-  sync(); setInterval(function () { sync(); }, 800); setInterval(tick, 200);
-  var wl = null; function wake() { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (l) { wl = l; }, function () {}); }
-  wake(); document.addEventListener('visibilitychange', function () { if (!document.hidden) { wake(); sync(); } });
+  call('ping'); setInterval(function () { if (!busy) call('ping'); }, 800); setInterval(tick, 200);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) call('ping'); });
 })();
 </script>
 </body>
