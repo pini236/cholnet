@@ -2,12 +2,24 @@
    and re-posts a snapshot every second; this function only relays it and queues players' actions. */
 const crypto = require('crypto');
 
-const HOST_HASH = 'b62b1f6067186718402cb11cc16a8b77aa29934c76ec91ec56ada188eb5b4c9b';
+const HOST_HASH = '72fc320065c04ed971bcdaf9545612baf9aa01085f79665d73cf0c866959271b';
 const DICT_OPENS_AT = Date.parse('2026-12-10T20:00:00Z'); // 22:00 Israel time, after the tour
 
-let SECRET = null;
-try { SECRET = JSON.parse(process.env.QUIZ_SECRET || 'null'); } catch (e) { SECRET = null; }
-if (!SECRET) { try { SECRET = require('../secret.local.json'); } catch (e) { SECRET = null; } }
+/* The answer key and the full dictionary are committed encrypted (api/_secret.json); the key is the QUIZ_KEY env var. */
+function loadSecret() {
+  try {
+    const k = process.env.QUIZ_KEY;
+    if (k) {
+      const e = require('./_secret.json');
+      const d = crypto.createDecipheriv('aes-256-gcm', crypto.createHash('sha256').update(k).digest(), Buffer.from(e.iv, 'base64'));
+      d.setAuthTag(Buffer.from(e.tag, 'base64'));
+      return JSON.parse(Buffer.concat([d.update(Buffer.from(e.data, 'base64')), d.final()]).toString('utf8'));
+    }
+  } catch (e) {}
+  try { return require('../secret.local.json'); } catch (e) {}
+  return null;
+}
+const SECRET = loadSecret();
 
 const G = (globalThis.__bbq = globalThis.__bbq || { snap: null, inbox: new Map() });
 
