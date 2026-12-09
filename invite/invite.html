@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>הזמנה — סיור ליל שישי בבני ברק</title>
+<link rel="stylesheet" href="../fonts.css">
+<style>
+  @font-face{font-family:'Karantina';font-weight:700;src:url(../fonts/karantina-hebrew-700.woff2) format('woff2')}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1350px;background:#080b22;overflow:hidden}
+  body{position:relative;font-family:Heebo,sans-serif;color:#fff3d6}
+  #city{position:absolute;inset:0}
+  #city svg{width:1080px;height:1350px;display:block}
+  .grain{position:absolute;inset:0;opacity:.16;mix-blend-mode:overlay;pointer-events:none}
+  .bsd{position:absolute;top:34px;right:44px;font:500 22px 'Frank Ruhl Libre',serif;opacity:.7}
+  .lock{position:absolute;top:58px;left:0;right:0;text-align:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:18px;font-weight:500;font-size:27px;letter-spacing:.2em;color:#f6c667}
+  .eyebrow i{display:block;width:74px;height:2px;background:linear-gradient(90deg,transparent,#f6c667)}
+  .eyebrow i:last-child{transform:scaleX(-1)}
+  h1{font-family:Karantina,sans-serif;font-weight:700;font-size:338px;line-height:.86;letter-spacing:.012em;margin-top:6px;
+     background:linear-gradient(180deg,#fff8e4 10%,#ffd98a 55%,#f0a54a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 6px 0 rgba(8,11,34,.55)) drop-shadow(0 0 46px rgba(255,190,100,.28))}
+  h2{font-family:Karantina,sans-serif;font-weight:700;font-size:132px;line-height:.9;color:#fff3d6;letter-spacing:.09em;margin-top:-6px;
+     filter:drop-shadow(0 4px 0 rgba(8,11,34,.6))}
+  .rashi{font-family:'Noto Rashi Hebrew',serif;font-size:35px;color:#e9ddff;margin-top:14px;opacity:.95;text-shadow:0 2px 0 rgba(8,11,34,.7)}
+  .panel{position:absolute;left:0;right:0;top:972px;bottom:0;padding:30px 60px 0;
+     background:linear-gradient(180deg,rgba(13,15,46,0),#0d0f2e 10%)}
+  .when{display:flex;justify-content:center;align-items:stretch;gap:0;margin-top:14px}
+  .when div{padding:0 38px;text-align:center;border-inline-start:2px solid rgba(246,198,103,.35)}
+  .when div:first-child{border:0}
+  .when b{display:block;font-family:Karantina,sans-serif;font-weight:700;font-size:112px;line-height:.9;color:#f6c667;letter-spacing:.02em}
+  .when span{display:block;font-size:23px;letter-spacing:.16em;color:#cfc8f3;margin-top:6px}
+  .chan{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:26px;font:500 29px 'Frank Ruhl Libre',serif;color:#fff3d6}
+  .chan svg{width:112px;height:52px}
+  .menu{margin-top:20px;text-align:center;font-size:25.5px;font-weight:400;color:#d9d3f7;line-height:1.5}
+  .menu b{color:#f6c667;font-weight:700;padding:0 5px}
+  .menu code{font-family:'JetBrains Mono',monospace;font-size:22px;background:rgba(246,198,103,.14);color:#ffe2a6;padding:2px 9px;border-radius:7px;direction:ltr;unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<div id="city"></div>
+<svg class="grain" width="1080" height="1350"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+<div class="bsd">בס״ד</div>
+<div class="lock">
+  <div class="eyebrow"><i></i>צוות ה־AI יוצא לסיור<i></i></div>
+  <h1>ליל שישי</h1>
+  <h2>בבני ברק</h2>
+  <div class="rashi">סיור קולינרי־תרבותי בעיר התורה, המרפסות והקיגל</div>
+</div>
+<div class="panel">
+  <div class="when">
+    <div><b>חמישי</b><span>בערב</span></div>
+    <div><b>10.12</b><span>ל׳ בכסלו תשפ״ז</span></div>
+    <div><b>18:30</b><span>באים רעבים</span></div>
+  </div>
+  <div class="chan">
+    <svg viewBox="-24 -16 48 20"><defs><radialGradient id="fl"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><path d="M-17 2H17" stroke="#e8c36a" stroke-width="1.6"/><g id="c"></g></svg>
+    נר שביעי של חנוכה · ראש חודש טבת
+  </div>
+  <div class="menu">
+    <b>טשולנט</b>·<b>קיגל אוברנייט</b>·<b>חלות חמות מוויז׳ניץ</b>·<b>פשקווילים</b><br>
+    ארכיטקטורת מרפסות שנדחפה ישר ל־<code>main</code> · אינטרנט בתוך <code>sandbox</code>
+  </div>
+</div>
+<script src="../city.js"></script>
+<script>
+  document.getElementById('city').innerHTML = BBCity.render({ w: 1080, h: 1350, seed: 7, ground: 972, gap: [600, 815], moon: [118, 84] });
+  var g = '';
+  for (var i = 0; i < 8; i++) { var x = -14 + i * 4; g += '<path d="M' + x + ' 2v-5" stroke="#e8c36a" stroke-width="1.3"/>'; if (i < 7) g += '<circle cx="' + x + '" cy="-6" r="5" fill="url(#fl)"/><ellipse cx="' + x + '" cy="-6" rx="1" ry="2.2" fill="#fff1c0"/>'; }
+  g += '<path d="M-19.5 2v-9" stroke="#e8c36a" stroke-width="1.3"/><circle cx="-19.5" cy="-10" r="5.5" fill="url(#fl)"/><ellipse cx="-19.5" cy="-10" rx="1.1" ry="2.4" fill="#fff1c0"/>';
+  document.getElementById('c').innerHTML = g;
+</script>
+</body>
+</html>
