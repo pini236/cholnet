@@ -19,15 +19,6 @@ window.QUIZ = [
   ]
  },
  {
-  "w": "אוי א־ברוך",
-  "o": [
-   "Production Down",
-   "Merge Conflict",
-   "Critical Bug",
-   "Sprint Planning"
-  ]
- },
- {
   "q": "מה זה",
   "w": "נדבורנה",
   "o": [
@@ -66,15 +57,6 @@ window.QUIZ = [
   ]
  },
  {
-  "w": "צייטלע",
-  "o": [
-   "README",
-   "Monday Ticket",
-   "Commit Message",
-   "Release Notes"
-  ]
- },
- {
   "w": "אלטעזאכן",
   "o": [
    "Senior Developer",
@@ -94,24 +76,6 @@ window.QUIZ = [
   ]
  },
  {
-  "w": "שנורר",
-  "o": [
-   "Sales Team",
-   "Venture Capital Funds",
-   "Recruiter",
-   "Freemium User"
-  ]
- },
- {
-  "w": "שמעטעס",
-  "o": [
-   "Spaghetti Code",
-   "Swag",
-   "Flexible Dress Code",
-   "Technical Debt"
-  ]
- },
- {
   "q": "מה זה",
   "w": "פוניבז׳",
   "o": [
@@ -119,15 +83,6 @@ window.QUIZ = [
    "ישיבה מפורסמת על גבעה בבני ברק",
    "מנה פולנית עם כרוב",
    "קו 54, בהגייה מקומית"
-  ]
- },
- {
-  "w": "פוילעשטיק",
-  "o": [
-   "Best Practices",
-   "Over-Engineering",
-   "Clean Code",
-   "Quick & Dirty"
   ]
  },
  {
@@ -147,15 +102,6 @@ window.QUIZ = [
    "פקודת Linux למחיקת קבצים",
    "סוג של הרינג",
    "״יישר כוח״ מקוצר: כל הכבוד"
-  ]
- },
- {
-  "w": "פיינשמעקער",
-  "o": [
-   "UX Designer",
-   "Code Reviewer",
-   "Product Manager",
-   "Wolt"
   ]
  },
  {
@@ -185,24 +131,6 @@ window.QUIZ = [
    "מהונגרית: ״שעועית עצובה״",
    "מאנגלית: Chill ועוד Lent",
    "מצרפתית: ״חם״ ו״לאט״"
-  ]
- },
- {
-  "w": "מוישה גרויס",
-  "o": [
-   "CEO",
-   "CTO",
-   "Tech Lead",
-   "Product Evangelist"
-  ]
- },
- {
-  "w": "גורנישט מיט א גורנישט",
-  "o": [
-   "MVP",
-   "שווי האופציות",
-   "Free Tier",
-   "Zero-Shot"
   ]
  },
  {
