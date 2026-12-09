@@ -109,7 +109,7 @@
       var c = lit ? (R() < 0.38 ? pick(COOL) : pick(WARM)) : '#1d2050';
       var g = '';
       if (lit) g += rect(x - 4, y - 4, w + 8, h + 8, c, ' opacity=".13" rx="3"');
-      g += rect(x, y, w, h, c, ' rx="1.5"' + (lit && R() < 0.1 ? ' class="blink" style="animation-delay:' + f(r(0, 8)) + 's"' : ''));
+      g += rect(x, y, w, h, c, ' rx="1.5" data-w="' + (lit ? 1 : 0) + '"' + (lit && R() < 0.1 ? ' class="blink" style="animation-delay:' + f(r(0, 8)) + 's"' : ''));
       if (!opts.plain) g += '<path d="M' + f(x + w / 2) + ' ' + f(y) + 'v' + h + 'M' + f(x) + ' ' + f(y + h * 0.42) + 'h' + w + '" stroke="#262a66" stroke-width="1.3" opacity=".75"/>';
       if (lit && R() < 0.28) { /* half-closed shutter */
         var sh = h * r(0.3, 0.6);
