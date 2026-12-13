@@ -7,7 +7,6 @@
 const crypto = require('crypto'), zlib = require('zlib');
 
 const HOST_HASH = 'b4dadda91edd4015a5dbcbe862592c2fec8d672d4091f872ba3a9466e8712a02';
-const DICT_OPENS_AT = Date.parse('2026-12-10T20:00:00Z'); // 22:00 Israel time, after the tour
 const DUR = 20000, LEAD = 3200, GRACE = 1300, TTL = 3 * 3600e3, MAX_PLAYERS = 60;
 
 /* The answer key and the full dictionary are committed encrypted (api/_secret.json); the key is the QUIZ_KEY env var. */
@@ -189,7 +188,7 @@ module.exports = (req, res) => {
 
   if (op === 'dict') {
     const M = room('main');
-    const open = now >= DICT_OPENS_AT || !!(M.st && M.st.dict[0]);
+    const open = !!(M.st && M.st.dict[0]); // only the host decides (dictionary button on the host page)
     return res.status(200).json({ open, dict: open ? SECRET.dict : null });
   }
 
